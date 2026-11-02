@@ -1,5 +1,5 @@
-import type { AST } from '../../types/ast';
-import type { Runtime } from '../../types/runtime';
+import type { AST } from '../../types/ast.d.ts';
+import type { Runtime } from '../../types/runtime.d.ts';
 import { RunBlock, IsTruthy, Value } from '../shared.ts';
 import { ResolveExpression } from './expressions.ts';
 

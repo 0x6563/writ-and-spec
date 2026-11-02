@@ -593,23 +593,6 @@ Three events: `suite:start`, `suite:update`, `suite:end`.
 
 ---
 
-## Naming
-
-The name search was extensive. Rejections included: Playbook ("terrible"), Well Read (too tied to Grammar Well family), Browser Cue (homonym Write/Writ), Writ Interfaces, Frontend Writ, Writ & Contract (legal SEO noise), many others.
-
-The process: wanted something that said "readable browser automation" in two words, avoided themes that would saturate the whole platform with metaphor references, avoided made-up words ("cringe"), avoided 90s tax software adjectives (Easy, Simple, Quick, Friendly).
-
-**Final:**
-- Platform: **Writ&Spec**
-- Package/repo: `writ-and-spec`
-- File extension: `.was`
-
-`.was` arrived naturally from the name — "Writ And Spec" — and was immediately noted to carry a quiet meaning: "this is what was supposed to happen." The extension landed in one exchange and wasn't questioned again.
-
-`&` is branding only — invalid in package names, file paths, and import statements everywhere it matters technically.
-
----
-
 ## Open / Deferred
 
 - **File management:** `download`, `upload`, `screenshot` in WIP section. Open questions around file as first-class reference, properties, and reporting integration.

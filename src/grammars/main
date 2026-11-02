@@ -214,10 +214,10 @@ grammar {
     => ($0)
 
     | "in" __ "browser" __ "js" _ JsBlock
-    => { type: "block", data: { environment: $2.value, source: $6 } }
+    => { type: "source", kind: "javascript", data: $6.data }
 
     | "in" __ Word __ "js" _ JsBlock
-    => { type: "block", data: { environment: $2, source: $6 } }
+    => { type: "source", kind: "javascript", data: { ...$6.data, frame: $2 } }
 
     | Block
     => ($0)

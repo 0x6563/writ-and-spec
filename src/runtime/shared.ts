@@ -1,4 +1,4 @@
-import type { AST } from '../types/ast.ts';
+import type { AST } from '../types/ast.d.ts';
 import type { Runtime } from '../types/runtime.ts';
 import { ExecuteStatement } from './nodes/statements.ts';
 import { ResolveExpression } from './nodes/expressions.ts';

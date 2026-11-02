@@ -178,7 +178,7 @@ export namespace AST {
         interface Range {
             type: "expression";
             kind: "range";
-            data: { inputs: [from: AST.Expression.Node, to: AST.Expression.Node, incrementer: AST.Expression.Fragment.Step?] };
+            data: { inputs: [from: AST.Expression.Node, to: AST.Expression.Node, incrementer?: AST.Expression.Fragment.Step] };
         }
 
         namespace Fragment {
@@ -470,12 +470,12 @@ export namespace AST {
             interface JsBlock {
                 type: "source";
                 kind: "javascript";
-                data: { source: string };
+                data: { source: string, frame?:string };
             }
 
             type Runnable =
                 | AST.Expression.Call
-                | { type: "block"; data: { environment: string; source: AST.Statement.Fragment.JsBlock } }
+                | JsBlock
                 | AST.Fragment.Block;
         }
 

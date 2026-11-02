@@ -1,5 +1,5 @@
-import type { AST } from '../../types/ast';
-import type { Runtime } from '../../types/runtime';
+import type { AST } from '../../types/ast.d.ts';
+import type { Runtime } from '../../types/runtime.d.ts';
 
 export const Defines = {
     'function': async function (context: Runtime.Context, statement: AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction) {

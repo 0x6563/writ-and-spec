@@ -1,6 +1,7 @@
-import type { AST } from "../../types/ast.ts";
+import type { AST } from "../../types/ast.d.ts";
 import type { Runtime } from "../../types/runtime.ts";
 import { Value } from "../shared.ts";
+import { RUNTIME_ACCESSOR } from "../const.ts";
 
 enum Type {
     Boolean = 0b1,
@@ -52,7 +53,7 @@ function Stringify(value: Runtime.Value): string {
 }
 
 async function CallState(context: Runtime.Context, namespace: 'is' | 'has', name: string, target: Runtime.NativeValue, args: Runtime.NativeValue[] = []): Promise<boolean> {
-    const states = context.getVariable(namespace) as { [key: string]: Function };
+    const states = context.getVariable(namespace)!.value as unknown as { [key: string]: Function };
     const fn = states[name];
     if (typeof fn !== 'function')
         throw new Error(`Unknown state "${name}" in ${namespace} namespace`);
@@ -68,7 +69,10 @@ TimeToMs.h = TimeToMs.hr = TimeToMs.hour = TimeToMs.hours = TimeToMs.m * 60;
 
 export const Expressions = {
     'reference': async function (context: Runtime.Context, expression: AST.Expression.Reference, values: Runtime.Value[]): Promise<Runtime.Value> {
-        return Value(context.getVariable(expression.data.name));
+        const variable = context.getVariable(expression.data.name);
+        if (!variable)
+            throw new Error(`Unknown variable "${expression.data.name}"`);
+        return variable;
     },
     'group': async function (context: Runtime.Context, expression: AST.Expression.Group, values: Runtime.Value[]): Promise<Runtime.Value> {
         return values[0];
@@ -184,9 +188,9 @@ export const Expressions = {
     },
     'new': async function (context: Runtime.Context, expression: AST.Expression.New, values: Runtime.Value[]) {
         if (expression.data.construct == 'tab')
-            return Value(await (context.getVariable('this') as Runtime.BrowserInterface).tab() as any);
+            return Value(await (context.getVariable('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].tab() as any);
         if (expression.data.construct == 'incognito' || expression.data.construct == 'session')
-            return Value(await (context.getVariable('this') as Runtime.BrowserInterface).session() as any);
+            return Value(await (context.getVariable('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].session() as any);
         throw new Error(`TODO: new ${expression.data.construct}`);
 
     },

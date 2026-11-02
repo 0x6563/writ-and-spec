@@ -2,13 +2,13 @@
 import { describe, it } from 'node:test';
 import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
-import type { AST } from '../../types/ast.ts';
+import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
 const result = rawResult as AST.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
-import { accessor, reference, selector, call, click, assignment, runStatement, loadStatement, jsRunnable, jsSource, tryStatement } from '../util/ast-builder.ts';
+import { accessor, reference, selector, call, click, assignment, runStatement, loadStatement, jsSource, tryStatement } from '../util/ast-builder.ts';
 // #endregion
 
 describe('Run Load Try', function () {
@@ -32,7 +32,7 @@ describe('Run Load Try', function () {
 
 	it('should parse run in browser js', function () {
 		expect(result[0].block.data.statements[1]).to.deep.equal(
-			runStatement(jsRunnable('browser', jsSource('return 1')))
+			runStatement(jsSource('return 1'))
 		);
 	});
 

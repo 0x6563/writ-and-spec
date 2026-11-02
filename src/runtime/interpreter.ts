@@ -1,4 +1,4 @@
-import type { AST } from '../types/ast.ts';
+import type { AST } from '../types/ast.d.ts';
 import { Browser } from './browser.ts';
 import { RunBlock } from './shared.ts';
 import { Context } from './context.ts';

@@ -3,7 +3,13 @@ import stylistic from '@stylistic/eslint-plugin';
 
 
 export default [
-  { files: ['**/*.{ts,mts,cts}'], languageOptions: { parser: tsParser } },
+  {
+    ignores: ['src/grammars/compiled.js']
+  },
+  {
+    files: ['**/*.{ts,mts,cts}'],
+    languageOptions: { parser: tsParser }
+  },
   {
     plugins: {
       '@stylistic': stylistic

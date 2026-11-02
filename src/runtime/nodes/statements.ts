@@ -1,9 +1,9 @@
-import type { AST } from '../../types/ast';
-import type { Runtime } from '../../types/runtime';
+import type { AST } from '../../types/ast.d.ts';
+import type { Runtime } from '../../types/runtime.d.ts';
 import { ExecuteAction } from './actions.ts';
 import { ExecuteDefine } from './defines.ts';
 import { ExecuteFlow } from './flows.ts';
-import { ResolveExpression, Helpers } from './expressions.ts';
+import { ResolveExpression, Helpers as ExpressionHelpers } from './expressions.ts';
 
 // Keyed by the exact type/kind string it handles, same as Expressions —
 // 'test-suite'/'event-listener'/'comment'/'verify'/'statement-expression' are
@@ -53,7 +53,7 @@ export const Statements = {
             return;
         }
 
-        const { container, key } = await Helpers.AccessorTarget(context, target);
+        const { container, key } = await ExpressionHelpers.AccessorTarget(context, target);
         container[key] = value.value;
     },
     'stop': async function (context: Runtime.Context, statement: AST.Statement.FlowControl) {
@@ -80,9 +80,9 @@ export const Statements = {
         throw new Error('TODO: try');
     },
     // 'load' is only reachable as an Assignable, not a top-level Statement —
-    // see LoadStatement below, called directly by name, not through this registry.
+    // see Helpers.LoadStatement below, called directly by name, not through this registry.
     'run': async function (context: Runtime.Context, statement: AST.Statement.Run) {
-        return Statements.Runnable(context, statement.data.runnable);
+        return Helpers.Runnable(context, statement.data.runnable);
     },
     'must': async function (context: Runtime.Context, statement: AST.Statement.Must) {
         const type = statement.data.statement.type;
@@ -130,16 +130,18 @@ export const Statements = {
     'dev': async function (context: Runtime.Context, statement: AST.Statement.Dev) {
         throw new Error('TODO: dev');
     },
+};
 
-    // Helpers, not reachable via any type/kind string — called directly by name.
+// Not reachable via any type/kind string — called directly by name.
+export const Helpers = {
     LoadStatement: async function (context: Runtime.Context, statement: AST.Statement.Load) {
-        return Statements.Runnable(context, statement.data.runnable);
+        return Helpers.Runnable(context, statement.data.runnable);
     },
     Runnable: async function (context: Runtime.Context, runnable: AST.Statement.Fragment.Runnable) {
         if (runnable.type == 'expression')
             throw new Error('TODO: runnable call');
-        if (runnable.type == 'block' && 'environment' in runnable.data)
-            throw new Error('TODO: runnable js block');
+        if (runnable.type == 'source')
+            throw new Error('TODO: runnable source');
         if (runnable.type == 'block')
             throw new Error('TODO: runnable block');
     },

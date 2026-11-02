@@ -1,7 +1,7 @@
-import { Browser } from "./browser";
-import { CallExpression } from "typescript";
 import type { Runtime } from "../types/runtime.ts";
 import { TestSuite } from "./test-suite.ts";
+import type { Browser } from "./browser.ts";
+import type { AST } from "../types/ast.d.ts";
 
 export class Context {
     parent?: Context;
@@ -33,9 +33,10 @@ export class Context {
         this.variables[name] = { value };
     }
 
-    getVariable(key: string): any {
+    getVariable(key: string): Runtime.Value | undefined {
         return this.getScopeVariable(key)?.value;
     }
+
     setVariable(key: string, value: Runtime.Value) {
         if (key in this.variables) {
             this.variables[key].value = value;
@@ -45,7 +46,7 @@ export class Context {
     }
 
     getScopeVariable(key: string): ScopeVariable | undefined {
-        return ((this.variables[key] || this.parent?.getVariable(key)));
+        return ((this.variables[key] || this.parent?.getScopeVariable(key)));
     }
 
     fork() {
@@ -70,8 +71,8 @@ interface ContextConfig {
 }
 
 export class CallStackItem {
-    node: CallExpression;
-    constructor(call: CallExpression) {
+    node: AST.Expression.Call;
+    constructor(call: AST.Expression.Call) {
         this.node = call;
     }
 }

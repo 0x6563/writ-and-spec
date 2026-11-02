@@ -1,4 +1,4 @@
-import type { AST } from "../../types/ast.ts";
+import type { AST } from "../../types/ast.d.ts";
 
 /**
  * Raw JS literals accepted wherever a builder expects an `AST.Expression.Node`,
@@ -152,8 +152,10 @@ export function dimension(value: number, unit: AST.Tokens.Dimension): AST.Expres
   return { type: "expression", kind: "dimension", data: { inputs: [], value, unit } };
 }
 
-export function jsSource(source: string): AST.Statement.Fragment.JsBlock {
-  return { type: "source", kind: "javascript", data: { source } };
+export function jsSource(source: string, frame?: string): AST.Statement.Fragment.JsBlock {
+  return frame
+    ? { type: "source", kind: "javascript", data: { source, frame } }
+    : { type: "source", kind: "javascript", data: { source } };
 }
 
 export function selector(value: string): AST.Literal.CssSelector {
@@ -287,10 +289,6 @@ export function loadStatement(runnable: AST.Statement.Fragment.Runnable, global?
   return global
     ? { type: "statement", kind: "load", data: { runnable, global: true } }
     : { type: "statement", kind: "load", data: { runnable } };
-}
-
-export function jsRunnable(environment: string, source: AST.Statement.Fragment.JsBlock): AST.Statement.Fragment.Runnable {
-  return { type: "block", data: { environment, source } };
 }
 
 export function blockRunnable(statements: AST.Statement.Node[]): AST.Statement.Fragment.Runnable {

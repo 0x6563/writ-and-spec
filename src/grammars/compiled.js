@@ -1,8 +1,6 @@
 // Generated automatically by Grammar-Well, version 2.3.1 
 // https://github.com/0x6563/grammar-well
 
-
-
 class grammar {
     state = {};
     artifacts = {
@@ -475,8 +473,8 @@ class grammar {
                 ],
                 Runnable: [
                     { name: "Runnable", postprocess: ({data}) => { return (data[0]); }, symbols: [ "FunctionCall" ] },
-                    { name: "Runnable", postprocess: ({data}) => { return {type: "block", data: { environment: data[2].value, source: data[6] }}; }, symbols: [ { literal: "in" }, "__", { literal: "browser" }, "__", { literal: "js" }, "_", "JsBlock" ] },
-                    { name: "Runnable", postprocess: ({data}) => { return {type: "block", data: { environment: data[2], source: data[6] }}; }, symbols: [ { literal: "in" }, "__", "Word", "__", { literal: "js" }, "_", "JsBlock" ] },
+                    { name: "Runnable", postprocess: ({data}) => { return {type: "source", kind: "javascript", data: data[6].data}; }, symbols: [ { literal: "in" }, "__", { literal: "browser" }, "__", { literal: "js" }, "_", "JsBlock" ] },
+                    { name: "Runnable", postprocess: ({data}) => { return {type: "source", kind: "javascript", data: { ...data[6].data, frame: data[2] }}; }, symbols: [ { literal: "in" }, "__", "Word", "__", { literal: "js" }, "_", "JsBlock" ] },
                     { name: "Runnable", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Block" ] }
                 ],
                 ScrollTarget: [

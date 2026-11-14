@@ -11,7 +11,7 @@ export async function RunBlock(context: Runtime.Context, block: AST.Fragment.Blo
     const scope = context.fork();
     if (variables)
         for (const name in variables)
-            scope.defineVariable(name, variables[name]);
+            scope.variables.define(name, variables[name]);
     for (const statement of block.data.hoisted)
         await ExecuteStatement(scope, statement);
     for (const statement of block.data.statements)

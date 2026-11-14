@@ -8,7 +8,7 @@ const result = rawResult as AST.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
-import { selector, event, click, eventListener, closeAction, runStatement, call } from '../util/ast-builder.ts';
+import { selector, event, click, eventListener, nextEvent, closeAction, runStatement, call } from '../util/ast-builder.ts';
 // #endregion
 
 describe('Event Listeners', function () {
@@ -21,27 +21,27 @@ describe('Event Listeners', function () {
 		expect(result.length).to.equal(1);
 	});
 
-	it('should parse after with no qualifier', function () {
+	it('should parse after with a bare channel event', function () {
 		expect(result[0].block.data.hoisted[0]).to.deep.equal(
-			eventListener('after', 'every', event('popup', 'opened'), [closeAction('popup')])
+			eventListener('after', event('popup', 'opened'), [closeAction('popup')])
 		);
 	});
 
-	it('should parse before with no qualifier', function () {
+	it('should parse before with a bare channel event', function () {
 		expect(result[0].block.data.hoisted[1]).to.deep.equal(
-			eventListener('before', 'every', event('tab', 'closed'), [runStatement(call('cleanup', []))])
+			eventListener('before', event('tab', 'closed'), [runStatement(call('cleanup', []))])
 		);
 	});
 
-	it('should capture the next qualifier as timing', function () {
+	it('should parse after next as a next expression target', function () {
 		expect(result[0].block.data.hoisted[2]).to.deep.equal(
-			eventListener('after', 'next', event('popup', 'opened'), [click('right', undefined, selector('.accept'))])
+			eventListener('after', nextEvent(event('popup', 'opened')), [click('right', undefined, selector('.accept'))])
 		);
 	});
 
 	it('should run now-prefixed listeners in place instead of hoisting them', function () {
 		expect(result[0].block.data.statements[0]).to.deep.equal(
-			eventListener('after', 'every', event('dialog', 'opened'), [click('right', undefined, selector('.ok'))], true)
+			eventListener('after', event('dialog', 'opened'), [click('right', undefined, selector('.ok'))], true)
 		);
 	});
 });

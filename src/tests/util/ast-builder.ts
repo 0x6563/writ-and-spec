@@ -265,16 +265,19 @@ export function find(every: boolean, target: AST.Expression.Node | Literal): AST
 
 export function eventListener(
   kind: "before" | "after",
-  timing: "next" | "every",
-  target: AST.Statement.EventListener.Fragment.Event | Literal,
+  target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal,
   body: AST.Statement.Node[],
   unhoisted?: true
 ): AST.Statement.EventListener.Node {
-  return { type: "event-listener", kind, hoisted: !unhoisted, data: { event: literal(target), block: block(body), timing } } as AST.Statement.EventListener.Node;
+  return { type: "event-listener", kind, hoisted: !unhoisted, data: { event: literal(target), block: block(body) } } as AST.Statement.EventListener.Node;
 }
 
-export function nextEvent(target: AST.Statement.EventListener.Fragment.Event | Literal): AST.Statement.EventListener.Next {
-  return { type: "event-listener", kind: "next", data: { event: literal(target) } };
+export function nextEvent(target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal): AST.Expression.NextEvent {
+  return { type: "expression", kind: "next", data: { inputs: [], event: literal(target) } };
+}
+
+export function everyEvent(target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal): AST.Expression.EveryEvent {
+  return { type: "expression", kind: "every", data: { inputs: [], event: literal(target) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -340,10 +343,6 @@ export function waitStatement(duration: AST.Expression.DurationList): AST.Statem
 
 export function waitUntilStatement(condition: AST.Expression.Node | Literal): AST.Statement.WaitUntil {
   return { type: "statement", kind: "wait-until", data: { condition: literal(condition) } };
-}
-
-export function waitUntilNextStatement(target: AST.Statement.EventListener.Fragment.Event | Literal): AST.Statement.WaitUntilNext {
-  return { type: "statement", kind: "wait-until-next", data: { event: literal(target) } };
 }
 
 export function withinStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Statement.Within {

@@ -53,7 +53,7 @@ function Stringify(value: Runtime.Value): string {
 }
 
 async function CallState(context: Runtime.Context, namespace: 'is' | 'has', name: string, target: Runtime.NativeValue, args: Runtime.NativeValue[] = []): Promise<boolean> {
-    const states = context.getVariable(namespace)!.value as unknown as { [key: string]: Function };
+    const states = context.variables.get(namespace)!.value as unknown as { [key: string]: Function };
     const fn = states[name];
     if (typeof fn !== 'function')
         throw new Error(`Unknown state "${name}" in ${namespace} namespace`);
@@ -69,7 +69,7 @@ TimeToMs.h = TimeToMs.hr = TimeToMs.hour = TimeToMs.hours = TimeToMs.m * 60;
 
 export const Expressions = {
     'reference': async function (context: Runtime.Context, expression: AST.Expression.Reference, values: Runtime.Value[]): Promise<Runtime.Value> {
-        const variable = context.getVariable(expression.data.name);
+        const variable = context.variables.get(expression.data.name);
         if (!variable)
             throw new Error(`Unknown variable "${expression.data.name}"`);
         return variable;
@@ -188,11 +188,17 @@ export const Expressions = {
     },
     'new': async function (context: Runtime.Context, expression: AST.Expression.New, values: Runtime.Value[]) {
         if (expression.data.construct == 'tab')
-            return Value(await (context.getVariable('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].tab() as any);
+            return Value(await (context.variables.get('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].tab() as any);
         if (expression.data.construct == 'incognito' || expression.data.construct == 'session')
-            return Value(await (context.getVariable('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].session() as any);
+            return Value(await (context.variables.get('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR].session() as any);
         throw new Error(`TODO: new ${expression.data.construct}`);
 
+    },
+    'next': async function (context: Runtime.Context, expression: AST.Expression.NextEvent, values: Runtime.Value[]) {
+        throw new Error('TODO: next');
+    },
+    'every': async function (context: Runtime.Context, expression: AST.Expression.EveryEvent, values: Runtime.Value[]) {
+        throw new Error('TODO: every');
     },
     'array': async function (context: Runtime.Context, expression: AST.Expression.Array, values: Runtime.Value[]) {
         return Value(values);
@@ -275,9 +281,6 @@ export const Helpers = {
     },
     BrowserEventCapture: async function (context: Runtime.Context, expression: AST.StatementExpression.BrowserEventCapture) {
         throw new Error(`TODO: browser event capture ${expression.data.type}`);
-    },
-    NextEvent: async function (context: Runtime.Context, expression: AST.Statement.EventListener.Next) {
-        throw new Error('TODO: next event');
     },
 };
 

@@ -49,7 +49,7 @@ export const Statements = {
         const value = await ResolveExpression(context, statement.data.value);
         const target = statement.data.target;
         if (target.kind == 'reference') {
-            context.setVariable(target.data.name, value);
+            context.variables.set(target.data.name, value);
             return;
         }
 
@@ -111,9 +111,6 @@ export const Statements = {
     },
     'wait-until': async function (context: Runtime.Context, statement: AST.Statement.WaitUntil) {
         throw new Error('TODO: wait-until');
-    },
-    'wait-until-next': async function (context: Runtime.Context, statement: AST.Statement.WaitUntilNext) {
-        throw new Error('TODO: wait-until-next');
     },
     'within': async function (context: Runtime.Context, statement: AST.Statement.Within) {
         throw new Error('TODO: within');

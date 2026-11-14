@@ -8,7 +8,7 @@ const result = rawResult as AST.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
-import { selector, is, duration, durationList, waitStatement, waitUntilStatement, waitUntilNextStatement, event } from '../util/ast-builder.ts';
+import { selector, is, duration, durationList, waitStatement, waitUntilStatement, nextEvent, event } from '../util/ast-builder.ts';
 // #endregion
 
 describe('Wait Statements', function () {
@@ -35,7 +35,7 @@ describe('Wait Statements', function () {
 
 	it('should parse wait until next EVENT', function () {
 		expect(result[0].block.data.statements[2]).to.deep.equal(
-			waitUntilNextStatement(event('tab', 'opened'))
+			waitUntilStatement(nextEvent(event('tab', 'opened')))
 		);
 	});
 });

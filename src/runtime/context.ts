@@ -4,23 +4,21 @@ import type { Browser } from "./browser.ts";
 import type { AST } from "../types/ast.d.ts";
 
 export class Context {
-    parent?: Context;
     browser: Browser;
-    variables: { [key: string]: ScopeVariable };
+    variables: ContextVariables;
     callstack: CallStackItem[];
-    suite: TestSuite[];
+    testsuite: TestSuite;
     lifecycles: ContextLifecycle = { initialize: [], destroy: [] };
 
     constructor(parent: ContextConfig | Context) {
-        this.parent = 'getScopeVariable' in parent ? parent : undefined;
-        this.suite = parent.suite;
+        this.testsuite = parent.testsuite;
         this.callstack = parent.callstack;
         this.browser = parent.browser;
-        this.variables = { ...parent.variables };
+        this.variables = new ContextVariables(parent.variables);
     }
 
-    registerLifecycle(lifecycle: keyof ContextLifecycle, action: LifecycleAction) {
-        this.lifecycles[lifecycle].push(action);
+    fork() {
+        return new Context(this);
     }
 
     async destroy() {
@@ -29,45 +27,54 @@ export class Context {
         }
     }
 
-    defineVariable(name: string, value: Runtime.Value) {
-        this.variables[name] = { value };
-    }
-
-    getVariable(key: string): Runtime.Value | undefined {
-        return this.getScopeVariable(key)?.value;
-    }
-
-    setVariable(key: string, value: Runtime.Value) {
-        if (key in this.variables) {
-            this.variables[key].value = value;
-        } else {
-            this.defineVariable(key, value);
-        }
-    }
-
-    getScopeVariable(key: string): ScopeVariable | undefined {
-        return ((this.variables[key] || this.parent?.getScopeVariable(key)));
-    }
-
-    fork() {
-        return new Context(this);
-    }
-
     static async Root(browser: Browser) {
-        const context = new Context({ suite: [], callstack: [], variables: {}, browser });
-        context.defineVariable('this', { type: 'value', value: await browser.tab() as any });
-        context.defineVariable('is', { type: 'value', value: {} });
-        context.defineVariable('has', { type: 'value', value: {} });
+        const context = new Context({ testsuite: TestSuite.Root(), callstack: [], variables: ContextVariables.Root(), browser });
+        context.variables.define('this', { type: 'value', value: await browser.tab() as any });
+        context.variables.define('is', { type: 'value', value: {} });
+        context.variables.define('has', { type: 'value', value: {} });
         return context;
     }
 
 }
 
+class ContextVariables {
+
+    variables: { [key: string]: ScopeVariable };
+
+    constructor(private parent: ContextConfig['variables']) {
+        this.variables = { ...parent.variables };
+    }
+
+    define(name: string, value: Runtime.Value) {
+        this.variables[name] = { value };
+    }
+
+    get(key: string): Runtime.Value | undefined {
+        return this.variables[key]?.value ?? this.parent.get(key);
+    }
+
+    set(key: string, value: Runtime.Value) {
+        if (key in this.variables) {
+            this.variables[key].value = value;
+        } else {
+            this.define(key, value);
+        }
+    }
+
+    static Root() {
+        return { variables: {}, get: (key: string) => undefined };
+    }
+}
+
+
+
+
+
 interface ContextConfig {
     browser: Browser;
-    variables: { [key: string]: ScopeVariable };
+    variables: { variables: { [key: string]: ScopeVariable }, get(key: string): Runtime.Value | undefined };
+    testsuite: TestSuite;
     callstack: CallStackItem[];
-    suite: TestSuite[];
 }
 
 export class CallStackItem {

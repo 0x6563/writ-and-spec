@@ -55,13 +55,10 @@ grammar {
     | "wait" __ "until" __ Expression
     => { type: "statement", kind: "wait-until", data: { condition: $4 } }
 
-    | "wait" __ "until" __ "next" __ EventListenerTarget
-    => { type: "statement", kind: "wait-until-next", data: { event: $6 } }
-
-    | "within" __ Expression RunBlock
+    | "within" __ Exp_L1 RunBlock
     => { type: "statement", kind: "within", data: { context: $2, block: $3 } }
 
-    | "within" __ "every" __ Expression RunBlock
+    | "within" __ "every" __ Exp_L1 RunBlock
     => { type: "statement", kind: "within-every", data: { context: $4, block: $5 } }
 
     | "log" __ Expression
@@ -133,15 +130,18 @@ grammar {
     | StatementLoad
     | ActionFind
 
-    | "next" __ EventListenerTarget
-    => { type: "event-listener", kind: "next", data: { event: $2 } }
-
     [ActionFind]
-    | "find" (__ "every")? __ Expression
-    => { type: "action", kind: "find", data: { every: !!$1, target: $3 } }
+    | "find" __ Exp_L1
+    => { type: "action", kind: "find", data: { every: false, target: $2 } }
 
-    | "find" (__ "every")? __ Expression _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $5, block: { type: "block", data: { statements: [{ type: "action", kind: "find", data: { every: !!$1, target: $3 } }], hoisted: [] } } } }
+    | "find" __ "every" __ Exp_L1
+    => { type: "action", kind: "find", data: { every: true, target: $4 } }
+
+    | "find" __ Exp_L1 _ InChain
+    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $4, block: { type: "block", data: { statements: [{ type: "action", kind: "find", data: { every: false, target: $2 } }], hoisted: [] } } } }
+
+    | "find" __ "every" __ Exp_L1 _ InChain
+    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $6, block: { type: "block", data: { statements: [{ type: "action", kind: "find", data: { every: true, target: $4 } }], hoisted: [] } } } }
 
     [Capture]
     => { type: "statement-expression", kind: "browser-event-capture", data: { type: $0.value, block: { type: "block", data: { statements: [$4], hoisted: [] } } } }
@@ -149,9 +149,6 @@ grammar {
     | "popup" __ "from" __ Action
     | "download" __ "from" __ Action
 
-    [NewRef]
-    | "new" __ ("tab" | "session" | "incognito" | "timer")
-    => { type: "expression", kind: "new", data: { inputs: [], construct: $2[0].value } }
 
     [Loop]
     | "while" __ Expression RunBlock
@@ -227,21 +224,23 @@ grammar {
     => { ...$2, hoisted: false }
 
     [EventListener]
-    => { type: "event-listener", kind: $0.value, hoisted: true, data: { event: $3, block: $4, timing: $1?.[1] ?? "every" }}
-    | "before" ( __ ListenerQualifier )? __ EventListenerTarget RunBlock
-    | "after" ( __ ListenerQualifier )? __ EventListenerTarget RunBlock
+    => { type: "event-listener", kind: $0.value, hoisted: true, data: { event: $2, block: $3 }}
+    | "before" __ EventListenerTarget RunBlock
+    | "after" __ EventListenerTarget RunBlock
 
     [EventListenerTarget]
+    => ($0)
+    | ChannelEvent
+    | Expression
+
+    [EventSource]
+    => ($0)
+    | ChannelEvent
+    | Exp_L1
+
+    [ChannelEvent]
     | Channel __ Word
     => { type: "event", data: { channel: $0, event: $2 } }
-
-    | Expression
-    => ($0)
-
-    [ListenerQualifier]
-    => ($0.value)
-    | "next"
-    | "every"
 
     [Channel]
     => ($0.value)
@@ -362,12 +361,7 @@ grammar {
 
     [CSS_Selector]
     => { type: "literal", kind: "css-selector", data: { value: $1.map(v => v.value).join('') } }
-    | "$(" <T_SELECTOR>+ ")"
-
-    [Expression]
-    => ($0)
-    | NewRef
-    | Exp
+    | "$(" <T_SELECTOR>+ ")" 
 
     [Condition]
     => ($0)
@@ -425,7 +419,8 @@ grammar {
         | WordList _ "," _ Word 
         =>[...$0, $4]
  
-	[Exp] Exp_L1 =>($0)
+	[Expression] Exp_L0 =>($0)
+	[Exp_L0] Exp_L1 =>($0)
 	[Exp_L1] Exp_L2 =>($0)
 	[Exp_L2] Exp_L3 =>($0)
 	[Exp_L3] Exp_L4 =>($0)
@@ -434,6 +429,11 @@ grammar {
 	[Exp_L6] Exp_L7 =>($0)
 	[Exp_L7] Exp_L8 =>($0)
 	[Exp_L8] Exp_L9 =>($0)
+
+	[Exp_L0]
+        => { type: "expression", kind: $0.value, data: { inputs: [], event: $2 } }
+		| "next" __ EventSource
+		| "every" __ EventSource
 
 	[Exp_L1]
         => { type: "expression", kind: $2.value, data: { inputs: [$left, $right] } }
@@ -466,7 +466,7 @@ grammar {
 		| Exp_L3@left _ "hasn't" __ Word@property __ Exp_L4@value
         => { type: "expression", kind: "hasnt", data: { inputs: [$left, $value], function: $property } }
 
-		| Exp_L3@left _ "between" _ Exp@from _ "to" _ Exp@to
+		| Exp_L3@left _ "between" _ Expression@from _ "to" _ Expression@to
         => { type: "expression", kind: $2.value, data: { inputs: [$left, $from, $to] } }
 
 	[Exp_L4]
@@ -499,6 +499,7 @@ grammar {
 		| NegativeNumber@value => ({ type: "literal", kind: "number", data: { value: $value } })
 		| String@value => ({ type: "literal", kind: "string", data: { value: $value } })
 		| Constant@value => ($value === null ? { type: "literal", kind: "null", data: { value: null } } : { type: "literal", kind: "boolean", data: { value: $value } })
+        | "new" __ ("tab" | "session" | "incognito" | "timer")  => { type: "expression", kind: "new", data: { inputs: [], construct: $2[0].value } }
 		| CSS_Selector
 		| Accessor
 		| Group
@@ -508,6 +509,7 @@ grammar {
 		| DurationList
 		| Dimension
 		| Object
+    
 
 	[Constant]
 		| "null"
@@ -540,7 +542,7 @@ grammar {
         => [...$0, $2]
 
     [Path_Segment]
-        | "[" _ Exp@property _ "]"
+        | "[" _ Expression@property _ "]"
         => ($property)
 
 		| "."  _ Word@property
@@ -554,7 +556,7 @@ grammar {
 		=> ($0.value)
 
 	[Group]
-		| "(" _ Exp@expression _ ")"
+		| "(" _ Expression@expression _ ")"
 		=> { type: "expression", kind: "group", data: { inputs: [$expression] } }
 
 	[Number]
@@ -597,44 +599,41 @@ grammar {
 		=> ('"')
 
 	[Array]
-
 		| "[" _ "]"
 		=> { type: "expression", kind: "array", data: { inputs: [] } }
 
-		| "[" _ Exps _ "]"
+		| "[" _ ExpList _ "]"
 		=> { type: "expression", kind: "array", data: { inputs: $2 } }
 
 	[Object]
-
 		| "{" _ "}"
 		=> { type: "expression", kind: "object", data: { inputs: [], properties: [] } }
 
-		| "{" _ Props _ "}"
+		| "{" _ PropsList _ "}"
 		=> { type: "expression", kind: "object", data: { inputs: [], properties: $2 } }
 
 
-    [Props]
+    [PropsList]
 		=> ($0)
-        | PropList
-        | PropList _ ","
+        | PropsCommaSeparated
+        | PropsCommaSeparated _ ","
 
-	[PropList]
+	[PropsCommaSeparated]
 		| Prop 
 		=> [$0]
 
-		| PropList _ "," _ Prop 
+		| PropsCommaSeparated _ "," _ Prop 
 		=> [...$0, $4]
 
 	[Prop]
-		| PropName@key _ ":" _ Exp@value
+		| PropName@key _ ":" _ Expression@value
 		=> { type: "property", kind: "value", data: { key: $key, value: $value} }
 
-		| "..." _ Exp@value 
+		| "..." _ Expression@value 
 		=> { type: "property", kind: "spread", data:  $value }
 
 		| Word@name
 		=> { type: "property", kind: "value", data: { key: $0, value: { type: "expression", kind: "reference", data: { inputs: [], name: $0 } } } }
-
 
 	[PropName]
 		=> ($0) 
@@ -642,7 +641,7 @@ grammar {
 		| Word
 
 	[FunctionCall]
-		| FunctionCallee@callee _ "(" _ Exps@args _  ")"
+		| FunctionCallee@callee _ "(" _ ExpList@args _  ")"
 		=> { type: "expression", kind: "call", data: { inputs: [$callee, ...$args] } }
 
 		| FunctionCallee@callee _ "(" _ ")"
@@ -655,20 +654,19 @@ grammar {
 		=> ($0)
 
 	[LogicalConnector]
-		| ("any"| "all") _ "{" _ Exps@expressions _ "}"
+		| ("any"| "all") _ "{" _ ExpList@expressions _ "}"
 		=> { type: "expression", kind: $0[0].value, data: { inputs: [], conditions: $expressions } }
 
-    [Exps] 
+    [ExpList] 
 		=> ($0)
-        | ExpList
-        | ExpList _ ","
+        | ExpsCommaSeparated
+        | ExpsCommaSeparated _ ","
 
-	[ExpList]
-		
-		| Exp
+	[ExpsCommaSeparated]
+		| Expression
 		=> [$0]
 		
-		| ExpList _ "," _ Exp  
+		| ExpsCommaSeparated _ "," _ Expression  
 		=> [...$0, $4]
 
     [Can]

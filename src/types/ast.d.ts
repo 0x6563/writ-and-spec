@@ -174,6 +174,20 @@ export namespace AST {
             data: { inputs: []; construct: "tab" | "session" | "incognito" | "timer" };
         }
 
+        /** `next CHANNEL` yields the event, `next DURATION` yields null. Never a handle — `after next` reads this node directly. */
+        interface NextEvent {
+            type: "expression";
+            kind: "next";
+            data: { inputs: []; event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node };
+        }
+
+        /** `every CHANNEL` / `every DURATION` yields an emitter. */
+        interface EveryEvent {
+            type: "expression";
+            kind: "every";
+            data: { inputs: []; event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node };
+        }
+
         /** `inputs` is `[from, to]`, with `step` as an optional third element when present — it's itself a node needing evaluation (a `kind` + operand), not inert metadata, so it belongs in `inputs` rather than a sibling field. */
         interface Range {
             type: "expression";
@@ -195,6 +209,8 @@ export namespace AST {
 
         type Node =
             | AST.Expression.New
+            | AST.Expression.NextEvent
+            | AST.Expression.EveryEvent
             | AST.Expression.Binary
             | AST.Expression.Has
             | AST.Expression.Is
@@ -415,9 +431,8 @@ export namespace AST {
                 kind: "before";
                 hoisted: boolean;
                 data: {
-                    event: AST.Statement.EventListener.Fragment.Event
+                    event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node;
                     block: AST.Fragment.Block;
-                    timing: "next" | "every";
                 };
             }
 
@@ -426,24 +441,16 @@ export namespace AST {
                 kind: "after";
                 hoisted: boolean;
                 data: {
-                    event: AST.Statement.EventListener.Fragment.Event;
+                    event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node;
                     block: AST.Fragment.Block;
-                    timing: "next" | "every";
                 };
             }
 
-            /** `next tab|popup|...` used as an assignable value (e.g. `tab3 = next tab opened`). */
-            interface Next {
-                type: "event-listener";
-                kind: "next";
-                data: { event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node };
-            }
-
             namespace Fragment {
-                type Event = {
+                interface Event {
                     type: "event";
                     data: { channel: AST.Tokens.Channel; event: string };
-                } | AST.Expression.Node;
+                }
             }
 
             type Node = Before | After;
@@ -526,12 +533,6 @@ export namespace AST {
             data: { condition: AST.Expression.Node };
         }
 
-        interface WaitUntilNext {
-            type: "statement";
-            kind: "wait-until-next";
-            data: { event: AST.Statement.EventListener.Fragment.Event };
-        }
-
         interface Within {
             type: "statement";
             kind: "within";
@@ -582,8 +583,7 @@ export namespace AST {
             | AST.Statement.Run
             | AST.Statement.Load
             | AST.Action.Find
-            | AST.StatementExpression.DOMSubject
-            | AST.Statement.EventListener.Next;
+            | AST.StatementExpression.DOMSubject;
 
         type Node =
             | AST.Statement.TestSuite
@@ -601,7 +601,6 @@ export namespace AST {
             | AST.Statement.Must
             | AST.Statement.Wait
             | AST.Statement.WaitUntil
-            | AST.Statement.WaitUntilNext
             | AST.Statement.Within
             | AST.Statement.WithinEvery
             | AST.Statement.Log

@@ -4,7 +4,7 @@ import { ResolveExpression } from './expressions.ts';
 import { RUNTIME_ACCESSOR } from '../const.ts';
 
 function GetBrowserInterface(context: Runtime.Context): Runtime.BrowserAccessor {
-    return (context.getVariable('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR];
+    return (context.variables.get('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR];
 }
 
 export const Actions = {

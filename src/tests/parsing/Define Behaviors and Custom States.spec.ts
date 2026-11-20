@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,7 +22,7 @@ describe('Define Behaviors and Custom States', function () {
 	});
 
 	it('should parse a nested behavior config object', function () {
-		expect(result[0].block.data.hoisted[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			defineBehavior('slowly', object([
 				prop('action', object([
 					prop('interval', object([
@@ -34,7 +34,7 @@ describe('Define Behaviors and Custom States', function () {
 	});
 
 	it('should parse a namespaced is.NAME custom state definition', function () {
-		const node = result[0].block.data.hoisted[1] as (AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction);
+		const node = result[0].data.statements[1] as (AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction);
 		expect(node.data.name).to.deep.equal({ name: 'is', namespace: 'admin' });
 		expect(node.data.args).to.deep.equal([]);
 		expect(node.data.browser).to.equal(true);
@@ -43,7 +43,7 @@ describe('Define Behaviors and Custom States', function () {
 	});
 
 	it('should parse a namespaced has.NAME custom state definition with an arg', function () {
-		const node = result[0].block.data.hoisted[2] as (AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction);
+		const node = result[0].data.statements[2] as (AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction);
 		expect(node.data.name).to.deep.equal({ name: 'has', namespace: 'permission' });
 		expect(node.data.args).to.deep.equal(['level']);
 		expect(node.data.browser).to.equal(true);

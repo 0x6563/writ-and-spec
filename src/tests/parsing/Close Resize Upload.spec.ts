@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,19 +22,19 @@ describe('Close Resize Upload', function () {
 	});
 
 	it('should parse close tab', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(closeAction('tab'));
+		expect(result[0].data.statements[0]).to.deep.equal(closeAction('tab'));
 	});
 
 	it('should parse close popup', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(closeAction('popup'));
+		expect(result[0].data.statements[1]).to.deep.equal(closeAction('popup'));
 	});
 
 	it('should parse resize tab with width and height', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(resizeAction(dimension(1280, 'px'), dimension(720, 'px')));
+		expect(result[0].data.statements[2]).to.deep.equal(resizeAction(dimension(1280, 'px'), dimension(720, 'px')));
 	});
 
 	it('should parse upload', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			uploadAction(accessor(reference('vars'), 'filePath'), selector('.file-input'))
 		);
 	});

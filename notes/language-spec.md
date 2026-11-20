@@ -913,16 +913,16 @@ dev throw()         // throw a catchable error — for use inside function defin
 All three share the same shape:
 
 ```
-(run|try|load) [in BROWSER|TAB_REF|globally] (NAME|js|javascript|{})
+(run|try|load) [in browser|FRAME|globally] (NAME|js|javascript|{})
 ```
 
 | Verb | Behavior | Returns |
 |------|----------|---------|
 | `run` | Isolated execution. No inherited listeners or scheduled afters. | value |
 | `try` | Same as `run` but swallows errors. Optional `after error` handler. | value |
-| `load` | Attaches listeners and timeout to current scope. | context object |
+| `load` | Attaches its handlers to current scope. | context object |
 
-Named functions defined with `define browser ...` run in browser context automatically — no `in browser` needed at the call site. `in browser` at the call site is for anonymous JS blocks only. `in TAB_REF` targets a specific tab reference. `globally` (load only) attaches to the global scope.
+Named functions defined with `define browser ...` run in browser context automatically — no `in browser` needed at the call site. `in browser` at the call site is for anonymous JS blocks only. `in FRAME` targets a specific frame. `globally` (load only) attaches to the global scope.
 
 ### Examples
 
@@ -935,7 +935,7 @@ run in tab2 js { return window.scrollY }
 
 - note: run block — isolated scope with handlers
 run {
-    after next 30s stop app
+    after 30s stop app
 
     after popup opened {
         click $(.special-accept)
@@ -969,9 +969,9 @@ delete context.handlers.heartbeat      // cancel a specific after
 delete context.handlers.popupHandler   // remove a specific listener
 ```
 
-### Coexisting Timeouts
+### Coexisting Timers
 
-Timeouts never overwrite — they coexist. First to fire wins.
+Timed `after`s never overwrite — they coexist. First to fire wins.
 
 ```
 run {
@@ -1062,7 +1062,17 @@ Multiple declarations on the same channel event append to an ordered list. When 
 before b1 → before b2 → EVENT → after a1 → after a2 → ...
 ```
 
-Default is **continuous** — stays subscribed until deleted. `next` makes it one-shot. `every` is explicit continuous, identical to bare.
+The target is any expression, or a bare channel event. How often the handler fires depends on what the target is:
+
+| Listener | Fires |
+|---|---|
+| `after CHANNEL` | every time |
+| `after every CHANNEL` / `after every DURATION` | every time |
+| `after next CHANNEL` | once |
+| `after DURATION` | once |
+| `after EMITTER` | every time |
+
+See [`next` / `every`](#next--every) for what those expressions yield.
 
 ```
 - note: continuous (default)
@@ -1088,10 +1098,10 @@ handler = after tab opened {
 delete handler
 ```
 
-`after` and `before` with time — `next` or `every` converts a duration into an event:
+`after` and `before` with time:
 
 ```
-after next 30s stop app              // fires once after 30s
+after 30s stop app                // fires once after 30s
 after every 30s run heartbeat()   // fires every 30s
 ```
 
@@ -1111,13 +1121,32 @@ Events are organized into channels. A channel is a source of events — like a t
 
 Not all channels support `before`. `before` is meaningful where an event can be intercepted before it completes — tab and popup closing, navigation. Filtering events (e.g. by URL or status) is done inside the handler body, not in the subscription syntax.
 
-> Future consideration: filter syntax for `wait until next` to fine-tune event matching.
+> Future consideration: filter syntax for `next` / `every` to fine-tune event matching.
 
-### `after` vs `wait until next`
+### `next` / `every`
 
-- `after EVENT` — **continuous**. Non-blocking declaration. Fires every time, stays subscribed until deleted.
-- `after next EVENT` — **one-shot**. Non-blocking declaration. Fires once then unsubscribes.
-- `wait until next EVENT` — **blocking**. Suspends execution until the event fires. Runs after the after list completes.
+`next` and `every` are ordinary expressions. Using them on something that isn't a channel event or duration is a runtime error ("can't `next` a selector").
+
+| Expression | Yields |
+|---|---|
+| `next CHANNEL` | the event |
+| `next DURATION` | `null` (a `wait` equivalent) |
+| `every CHANNEL` | emitter |
+| `every DURATION` | emitter |
+
+`after` / `before` are non-blocking — they register and return. Everything else waits inline:
+
+```
+popup1 = next popup opened           // waits for the next popup, yields the event
+wait until next tab opened           // just `wait until EXPRESSION`
+x * (next network latency)
+```
+
+`next` only ever produces a value — there's no way to hold a pending `next`. To handle one future event later, use `after next CHANNEL { }`; to capture what an action produces, use `REF from ACTION`.
+
+`next` / `every` bind looser than `or` — `every vars.timeout * 2` is `every (vars.timeout * 2)`. `next next x` doesn't parse.
+
+`every` as an expression always means a stream of future events. `find every` / `within every` (all current matches) are separate statement forms.
 
 ### `stop event`
 

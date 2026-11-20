@@ -1,19 +1,8 @@
 
 export namespace AST {
-    interface Script {
-        type: "script";
-        imports?: AST.Statement.Import[];
-        block: AST.Fragment.Block;
-    }
-
     namespace Fragment {
-        interface Block {
-            type: "block";
-            data: {
-                statements: AST.Statement.Node[];
-                hoisted: AST.Statement.Node[];
-            };
-        }
+        /** Hoisted statements first, then the rest, each group in source order. */
+        type Statements = AST.Statement.Node[];
     }
 
     namespace Tokens {
@@ -325,54 +314,76 @@ export namespace AST {
             | AST.Action.Upload;
     }
 
-    namespace Flow {
+    namespace Block {
+        interface Script {
+            type: "block";
+            kind: "script";
+            data: { imports?: AST.Statement.Import[]; statements: AST.Fragment.Statements };
+        }
+
+        interface TestSuite {
+            type: "block";
+            kind: "test-suite";
+            data: { name: string; statements: AST.Fragment.Statements };
+        }
 
         interface If {
-            type: "flow";
+            type: "block";
             kind: "if";
-            data: { condition: AST.Expression.Node | AST.Statement.Verify; block: AST.Fragment.Block; else?: AST.Fragment.Block };
+            data: { condition: AST.Expression.Node | AST.Statement.Verify; statements: AST.Fragment.Statements; else?: AST.Fragment.Statements };
         }
 
         interface While {
-            type: "flow";
+            type: "block";
             kind: "while";
-            data: { condition: AST.Expression.Node; block: AST.Fragment.Block };
+            data: { condition: AST.Expression.Node; statements: AST.Fragment.Statements };
         }
 
         interface Until {
-            type: "flow";
+            type: "block";
             kind: "until";
-            data: { condition: AST.Expression.Node; block: AST.Fragment.Block };
+            data: { condition: AST.Expression.Node; statements: AST.Fragment.Statements };
         }
 
         interface For {
-            type: "flow";
+            type: "block";
             kind: "for";
             data: {
                 key: string | null;
                 value: string;
                 iterable: AST.Expression.Node | AST.Expression.Range;
-                block: AST.Fragment.Block;
+                statements: AST.Fragment.Statements;
             };
         }
 
-        type Node = AST.Flow.If | AST.Flow.While | AST.Flow.Until | AST.Flow.For;
-    }
-
-    namespace StatementExpression {
-        interface DOMSubject {
-            type: "statement-expression";
-            kind: "dom-subject";
-            data: { subjects: [AST.Expression.Node, ...AST.Expression.Node[]]; block: AST.Fragment.Block };
+        interface Try {
+            type: "block";
+            kind: "try";
+            data: { statements: AST.Fragment.Statements };
         }
 
-        interface BrowserEventCapture {
-            type: "statement-expression";
-            kind: "browser-event-capture";
-            data: { type: "tab" | "popup" | "download"; block: AST.Fragment.Block };
+        interface Within {
+            type: "block";
+            kind: "within";
+            data: { context: AST.Expression.Node; statements: AST.Fragment.Statements };
         }
 
-        type Node = AST.StatementExpression.DOMSubject | AST.StatementExpression.BrowserEventCapture;
+        interface WithinEvery {
+            type: "block";
+            kind: "within-every";
+            data: { context: AST.Expression.Node; statements: AST.Fragment.Statements };
+        }
+
+        type Node =
+            | AST.Block.Script
+            | AST.Block.TestSuite
+            | AST.Block.If
+            | AST.Block.While
+            | AST.Block.Until
+            | AST.Block.For
+            | AST.Block.Try
+            | AST.Block.Within
+            | AST.Block.WithinEvery;
     }
 
     namespace Statement {
@@ -389,7 +400,7 @@ export namespace AST {
                 data: {
                     name: AST.Statement.Define.Fragment.FunctionName;
                     args: string[];
-                    block: AST.Fragment.Block;
+                    statements: AST.Fragment.Statements;
                     browser: boolean;
                     behavior: boolean;
                 };
@@ -432,7 +443,7 @@ export namespace AST {
                 hoisted: boolean;
                 data: {
                     event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node;
-                    block: AST.Fragment.Block;
+                    statements: AST.Fragment.Statements;
                 };
             }
 
@@ -442,7 +453,7 @@ export namespace AST {
                 hoisted: boolean;
                 data: {
                     event: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node;
-                    block: AST.Fragment.Block;
+                    statements: AST.Fragment.Statements;
                 };
             }
 
@@ -477,24 +488,13 @@ export namespace AST {
             interface JsBlock {
                 type: "source";
                 kind: "javascript";
-                data: { source: string, frame?:string };
+                data: { source: string, frame?: string };
             }
 
             type Runnable =
                 | AST.Expression.Call
                 | JsBlock
-                | AST.Fragment.Block;
-        }
-
-        interface TestSuite {
-            type: "test-suite";
-            data: { name: string; block: AST.Fragment.Block };
-        }
-
-        interface Try {
-            type: "statement";
-            kind: "try";
-            data: { block: AST.Fragment.Block };
+                | AST.Fragment.Statements;
         }
 
         interface Run {
@@ -531,18 +531,6 @@ export namespace AST {
             type: "statement";
             kind: "wait-until";
             data: { condition: AST.Expression.Node };
-        }
-
-        interface Within {
-            type: "statement";
-            kind: "within";
-            data: { context: AST.Expression.Node; block: AST.Fragment.Block };
-        }
-
-        interface WithinEvery {
-            type: "statement";
-            kind: "within-every";
-            data: { context: AST.Expression.Node; block: AST.Fragment.Block };
         }
 
         interface Log {
@@ -586,25 +574,38 @@ export namespace AST {
             | AST.StatementExpression.DOMSubject;
 
         type Node =
-            | AST.Statement.TestSuite
+            | Exclude<AST.Block.Node, AST.Block.Script>
             | AST.Statement.Define.Node
             | AST.Statement.Assignment
-            | AST.Flow.Node
             | AST.Action.Node
             | AST.StatementExpression.DOMSubject
             | AST.Statement.FlowControl
             | AST.Statement.EventListener.Node
             | AST.Statement.Comment.Node
-            | AST.Statement.Try
             | AST.Statement.Run
             | AST.Statement.Verify
             | AST.Statement.Must
             | AST.Statement.Wait
             | AST.Statement.WaitUntil
-            | AST.Statement.Within
-            | AST.Statement.WithinEvery
             | AST.Statement.Log
             | AST.Statement.Delete
             | AST.Statement.Dev;
     }
+
+    namespace StatementExpression {
+        interface DOMSubject {
+            type: "statement-expression";
+            kind: "dom-subject";
+            data: { subjects: [AST.Expression.Node, ...AST.Expression.Node[]]; statements: AST.Fragment.Statements };
+        }
+
+        interface BrowserEventCapture {
+            type: "statement-expression";
+            kind: "browser-event-capture";
+            data: { type: "tab" | "popup" | "download"; statements: AST.Fragment.Statements };
+        }
+
+        type Node = AST.StatementExpression.DOMSubject | AST.StatementExpression.BrowserEventCapture;
+    }
+
 }

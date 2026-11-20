@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,19 +22,19 @@ describe('Wait Statements', function () {
 	});
 
 	it('should parse wait DURATION', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			waitStatement(durationList(duration(30, 's')))
 		);
 	});
 
 	it('should parse wait until EXPRESSION', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			waitUntilStatement(is('is', selector('.result'), 'visible'))
 		);
 	});
 
 	it('should parse wait until next EVENT', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			waitUntilStatement(nextEvent(event('tab', 'opened')))
 		);
 	});

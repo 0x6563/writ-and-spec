@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,7 +22,7 @@ describe('If Else', function () {
 	});
 
 	it('should parse a single-statement if with no block braces', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			ifFlow(
 				is('is', selector('.banner'), 'visible'),
 				[click('right', undefined, selector('.dismiss'))]
@@ -31,7 +31,7 @@ describe('If Else', function () {
 	});
 
 	it('should parse an if/else with block braces', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			ifFlow(
 				is('is', selector('.modal'), 'visible'),
 				[click('right', undefined, selector('.close'))],

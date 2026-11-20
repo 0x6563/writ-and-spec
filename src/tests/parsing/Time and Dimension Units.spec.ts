@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,25 +22,25 @@ describe('Time and Dimension Units', function () {
 	});
 
 	it('should parse a single duration segment', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			assignment('a', durationList(duration(400, 'ms')))
 		);
 	});
 
 	it('should parse chained duration segments', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			assignment('b', durationList(duration(1, 'h'), duration(30, 'm')))
 		);
 	});
 
 	it('should parse a dimension literal', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			assignment('c', dimension(10, 'px'))
 		);
 	});
 
 	it('should parse arithmetic between an accessor and a duration', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			assignment('d', binary('+', accessor(reference('vars'), 'baseTimeout'), durationList(duration(30, 's'))))
 		);
 	});

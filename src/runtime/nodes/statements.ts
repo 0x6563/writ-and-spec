@@ -2,19 +2,16 @@ import type { AST } from '../../types/ast.d.ts';
 import type { Runtime } from '../../types/runtime.d.ts';
 import { ExecuteAction } from './actions.ts';
 import { ExecuteDefine } from './defines.ts';
-import { ExecuteFlow } from './flows.ts';
+import { ExecuteBlock } from './blocks.ts';
 import { ResolveExpression, Helpers as ExpressionHelpers } from './expressions.ts';
 
 // Keyed by the exact type/kind string it handles, same as Expressions —
-// 'test-suite'/'event-listener'/'comment'/'verify'/'statement-expression' are
+// 'event-listener'/'comment'/'verify'/'statement-expression' are
 // keyed by StatementNode.type (they have no further kind, or are dispatched
 // by kind within their own handler), everything else here is keyed by the
-// kind under type "statement". 'action'/'define'/'flow' aren't here at all —
+// kind under type "statement". 'action'/'define'/'block' aren't here at all —
 // those delegate to their own module's registry instead of a local handler.
 export const Statements = {
-    'test-suite': async function (context: Runtime.Context, statement: AST.Statement.TestSuite) {
-        throw new Error('TODO: test-suite');
-    },
     'event-listener': async function (context: Runtime.Context, statement: AST.Statement.EventListener.Node) {
         if (statement.kind == 'before')
             throw new Error('TODO: event-listener before');
@@ -76,9 +73,6 @@ export const Statements = {
         if (statement.data.target == 'event')
             throw new Error('TODO: skip event');
     },
-    'try': async function (context: Runtime.Context, statement: AST.Statement.Try) {
-        throw new Error('TODO: try');
-    },
     // 'load' is only reachable as an Assignable, not a top-level Statement —
     // see Helpers.LoadStatement below, called directly by name, not through this registry.
     'run': async function (context: Runtime.Context, statement: AST.Statement.Run) {
@@ -112,12 +106,6 @@ export const Statements = {
     'wait-until': async function (context: Runtime.Context, statement: AST.Statement.WaitUntil) {
         throw new Error('TODO: wait-until');
     },
-    'within': async function (context: Runtime.Context, statement: AST.Statement.Within) {
-        throw new Error('TODO: within');
-    },
-    'within-every': async function (context: Runtime.Context, statement: AST.Statement.WithinEvery) {
-        throw new Error('TODO: within-every');
-    },
     'log': async function (context: Runtime.Context, statement: AST.Statement.Log) {
         throw new Error('TODO: log');
     },
@@ -135,12 +123,12 @@ export const Helpers = {
         return Helpers.Runnable(context, statement.data.runnable);
     },
     Runnable: async function (context: Runtime.Context, runnable: AST.Statement.Fragment.Runnable) {
+        if (Array.isArray(runnable))
+            throw new Error('TODO: runnable statements');
         if (runnable.type == 'expression')
             throw new Error('TODO: runnable call');
         if (runnable.type == 'source')
             throw new Error('TODO: runnable source');
-        if (runnable.type == 'block')
-            throw new Error('TODO: runnable block');
     },
 };
 
@@ -150,8 +138,8 @@ export function ExecuteStatement(context: Runtime.Context, statement: AST.Statem
             return ExecuteAction(context, statement);
         case 'define':
             return ExecuteDefine(context, statement);
-        case 'flow':
-            return ExecuteFlow(context, statement);
+        case 'block':
+            return ExecuteBlock(context, statement);
         case 'statement': {
             const handler = (Statements as Record<string, Function>)[statement.kind];
             if (!handler)

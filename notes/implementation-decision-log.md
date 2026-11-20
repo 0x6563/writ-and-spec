@@ -18,7 +18,9 @@ The root context has no parent, but construction normally copies state from one.
 
 ## `'this'`
 
-Always bound to the current browser interface, set once at root bootstrap, and returned already unwrapped from a plain lookup.
+Always bound to the current browser interface, set once at root bootstrap. `getVariable` returns the `Runtime.Value` wrapper like any other variable; callers read `.value`.
+
+Earlier: `'this'` was returned already unwrapped from a plain lookup.
 
 ## `is` / `has` Namespaces
 
@@ -43,3 +45,23 @@ Expression resolution and object-literal resolution both avoid growing the nativ
 ## Property Access / Spread — Objects Only
 
 Both reading into and spreading a value currently only support plain objects — arrays throw explicitly rather than being silently mishandled. Deferred intentionally, to be extended together with array support generally.
+
+## `next` / `every` Nodes — Event Outside `inputs`
+
+`NextEvent` and `EveryEvent` are expression nodes with `inputs: []` and the source in a separate `event` field. The event isn't an input because inputs are resolved eagerly before the handler runs, and a stream can't be waited on up front — only the `next`/`every` handler (or `after`) consumes it.
+
+The channel event (`popup opened`) stays a fragment, not an expression node. It isn't unioned into the `Fragment.Event` alias; each field that accepts either spells out `Fragment.Event | Expression.Node`.
+
+## `after` / `before` — Non-Blocking Registration
+
+`after` resolves its target without awaiting it and branches on the value when it settles: an event or `null` (from `next`) runs once, a number runs once after that delay, an emitter runs on every emit. No special-casing of the `next` node. Requirements: `next` must subscribe before its first await so a following action can't fire first; the pending subscription needs cancelling when its block ends; errors from the unawaited chain must be routed rather than left as unhandled rejections.
+
+Earlier: the AST carried a `timing: "next" | "every"` field from a `ListenerQualifier` rule, and `after` was going to read the `NextEvent` node directly instead of evaluating it.
+
+## Browser Interface Behind `RUNTIME_ACCESSOR`
+
+The browser interface stored in `'this'` exposes its methods only under the `RUNTIME_ACCESSOR` unique symbol. Script-level property access only uses string keys, so scripts can hold and pass the interface but can't call into it. Runtime code reaches it through `GetBrowserInterface(context)`.
+
+## Runnable JS Blocks
+
+`run in browser js { }` and `run in FRAME js { }` reuse the same `JsBlock` node as `define … js`; the target is an optional `data.frame`, absent meaning the browser.

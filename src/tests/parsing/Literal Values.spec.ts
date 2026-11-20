@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,50 +22,50 @@ describe('Literal Values', function () {
 	});
 
 	it('should parse a string', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(assignment('a', 'hello'));
+		expect(result[0].data.statements[0]).to.deep.equal(assignment('a', 'hello'));
 	});
 
 	it('should parse an integer', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(assignment('b', 42));
+		expect(result[0].data.statements[1]).to.deep.equal(assignment('b', 42));
 	});
 
 	it('should parse a decimal', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(assignment('c', 3.14));
+		expect(result[0].data.statements[2]).to.deep.equal(assignment('c', 3.14));
 	});
 
 	it('should parse a negative number', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(assignment('d', -5));
+		expect(result[0].data.statements[3]).to.deep.equal(assignment('d', -5));
 	});
 
 	it('should parse true', function () {
-		expect(result[0].block.data.statements[4]).to.deep.equal(assignment('e', true));
+		expect(result[0].data.statements[4]).to.deep.equal(assignment('e', true));
 	});
 
 	it('should parse false', function () {
-		expect(result[0].block.data.statements[5]).to.deep.equal(assignment('f', false));
+		expect(result[0].data.statements[5]).to.deep.equal(assignment('f', false));
 	});
 
 	it('should parse null', function () {
-		expect(result[0].block.data.statements[6]).to.deep.equal(assignment('g', null));
+		expect(result[0].data.statements[6]).to.deep.equal(assignment('g', null));
 	});
 
 	it('should parse an empty array', function () {
-		expect(result[0].block.data.statements[7]).to.deep.equal(assignment('h', array([])));
+		expect(result[0].data.statements[7]).to.deep.equal(assignment('h', array([])));
 	});
 
 	it('should parse an array of numbers', function () {
-		expect(result[0].block.data.statements[8]).to.deep.equal(assignment('i', array([1, 2, 3])));
+		expect(result[0].data.statements[8]).to.deep.equal(assignment('i', array([1, 2, 3])));
 	});
 
 	it('should parse an empty object', function () {
-		expect(result[0].block.data.statements[9]).to.deep.equal(assignment('j', object([])));
+		expect(result[0].data.statements[9]).to.deep.equal(assignment('j', object([])));
 	});
 
 	it('should parse an object with a key:value property', function () {
-		expect(result[0].block.data.statements[10]).to.deep.equal(assignment('k', object([prop('name', 'test')])));
+		expect(result[0].data.statements[10]).to.deep.equal(assignment('k', object([prop('name', 'test')])));
 	});
 
 	it('should parse an object with a shorthand property', function () {
-		expect(result[0].block.data.statements[11]).to.deep.equal(assignment('l', object([prop('name', reference('name'))])));
+		expect(result[0].data.statements[11]).to.deep.equal(assignment('l', object([prop('name', reference('name'))])));
 	});
 });

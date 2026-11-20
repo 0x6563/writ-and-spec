@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,7 +22,7 @@ describe('Logical Connectors', function () {
 	});
 
 	it('should parse any', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			assignment('a', connector('any', [
 				is('is', selector('.error'), 'visible'),
 				is('is', selector('.warning'), 'visible')
@@ -31,7 +31,7 @@ describe('Logical Connectors', function () {
 	});
 
 	it('should parse all', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			assignment('b', connector('all', [
 				is('is', selector('.dashboard'), 'visible'),
 				is('is', selector('.avatar'), 'visible')

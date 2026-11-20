@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,19 +22,19 @@ describe('Within Scoping', function () {
 	});
 
 	it('should parse within with block braces', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			withinStatement(selector('.modal'), [click('right', undefined, selector('.close'))])
 		);
 	});
 
 	it('should parse within with a single unbraced statement', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			withinStatement(selector('.sidebar'), [click('right', undefined, selector('.link'))])
 		);
 	});
 
 	it('should parse within every', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			withinEveryStatement(reference('items'), [click('right', undefined, selector('.expand'))])
 		);
 	});

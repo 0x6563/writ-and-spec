@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,19 +22,19 @@ describe('Find Actions', function () {
 	});
 
 	it('should parse a single find', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			assignment('modal', find(false, selector('.modal')))
 		);
 	});
 
 	it('should parse find every', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			assignment('items', find(true, selector('.item')))
 		);
 	});
 
 	it('should parse find with an in-scope suffix', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			assignment('link', domSubject([selector('.nav')], [find(false, selector('a'))]))
 		);
 	});

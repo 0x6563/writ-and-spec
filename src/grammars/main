@@ -2,8 +2,8 @@ import * from "lexer";
 
 grammar {
     [Start]
-    | _ Imports __ Statements _ => { type: "script", imports: $1, block: { type: "block", data: $3 } }
-    | _ Statements _ => { type: "script", block: { type: "block", data: $1 } }
+    | _ Imports __ Statements _ => { type: "block", kind: "script", data: { imports: $1, statements: [...$3.hoisted, ...$3.statements] } }
+    | _ Statements _ => { type: "block", kind: "script", data: { statements: [...$1.hoisted, ...$1.statements] } }
 
     [Imports]
     | Import => [$0]
@@ -35,7 +35,7 @@ grammar {
     | Comment
 
     | "try" _ Block
-    => { type: "statement", kind: "try", data: { block: $2 } }
+    => { type: "block", kind: "try", data: { statements: $2 } }
 
     | StatementRun
     | Verify
@@ -56,10 +56,10 @@ grammar {
     => { type: "statement", kind: "wait-until", data: { condition: $4 } }
 
     | "within" __ Exp_L1 RunBlock
-    => { type: "statement", kind: "within", data: { context: $2, block: $3 } }
+    => { type: "block", kind: "within", data: { context: $2, statements: $3 } }
 
     | "within" __ "every" __ Exp_L1 RunBlock
-    => { type: "statement", kind: "within-every", data: { context: $4, block: $5 } }
+    => { type: "block", kind: "within-every", data: { context: $4, statements: $5 } }
 
     | "log" __ Expression
     => { type: "statement", kind: "log", data: { expression: $2 } }
@@ -79,21 +79,21 @@ grammar {
 
     [Block]
     | "{" _ Statements _ "}"
-    => ({ type: "block", data: $2 })
+    => ([...$2.hoisted, ...$2.statements])
 
     | "{" _ "}"
-    => ({ type: "block", data: { statements: [], hoisted: [] } })
+    => ([])
 
     [RunBlock]
     | _ Block
     => ($1)
 
     | __ Statement
-    => ({ type: "block", data: $1.hoisted ? { statements: [], hoisted: [$1] } : { statements: [$1], hoisted: [] } })
+    => ([$1])
 
     [TestSuite]
     | "test" __ "suite" __ String _ Block
-    => { type: "test-suite", data: { name: $4, block: $6 } }
+    => { type: "block", kind: "test-suite", data: { name: $4, statements: $6 } }
 
     [Define]
     | "define" __ ("browser" __)? ("behavior" __)? _ Function
@@ -105,7 +105,7 @@ grammar {
     [Function]
     => { type: "define", kind: "function", hoisted: true, data: { name: $2, args: $3, source: $5 } }
     | "function" __ FunctionName FunctionArgs _ Block
-    => { type: "define", kind: "function", hoisted: true, data: { name: $2, args: $3, block: $5 } }
+    => { type: "define", kind: "function", hoisted: true, data: { name: $2, args: $3, statements: $5 } }
 
     | "js" __ FunctionName FunctionArgs _ JsBlock
     | "javascript"  __ FunctionName FunctionArgs _ JsBlock
@@ -138,13 +138,13 @@ grammar {
     => { type: "action", kind: "find", data: { every: true, target: $4 } }
 
     | "find" __ Exp_L1 _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $4, block: { type: "block", data: { statements: [{ type: "action", kind: "find", data: { every: false, target: $2 } }], hoisted: [] } } } }
+    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $4, statements: [{ type: "action", kind: "find", data: { every: false, target: $2 } }] } }
 
     | "find" __ "every" __ Exp_L1 _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $6, block: { type: "block", data: { statements: [{ type: "action", kind: "find", data: { every: true, target: $4 } }], hoisted: [] } } } }
+    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $6, statements: [{ type: "action", kind: "find", data: { every: true, target: $4 } }] } }
 
     [Capture]
-    => { type: "statement-expression", kind: "browser-event-capture", data: { type: $0.value, block: { type: "block", data: { statements: [$4], hoisted: [] } } } }
+    => { type: "statement-expression", kind: "browser-event-capture", data: { type: $0.value, statements: [$4] } }
     | "tab" __ "from" __ Action
     | "popup" __ "from" __ Action
     | "download" __ "from" __ Action
@@ -152,19 +152,19 @@ grammar {
 
     [Loop]
     | "while" __ Expression RunBlock
-    => { type: "flow", kind: "while", data: { condition: $2, block: $3 } }
+    => { type: "block", kind: "while", data: { condition: $2, statements: $3 } }
 
     | "until" __ Expression RunBlock
-    => { type: "flow", kind: "until", data: { condition: $2, block: $3 } }
+    => { type: "block", kind: "until", data: { condition: $2, statements: $3 } }
 
     | "for" __ Word __ "in" __ Expression RunBlock
-    => { type: "flow", kind: "for", data: { key: null, value: $2, iterable: $6, block: $7 } }
+    => { type: "block", kind: "for", data: { key: null, value: $2, iterable: $6, statements: $7 } }
 
     | "for" __ Word "," _ Word __ "in" __ Expression RunBlock
-    => { type: "flow", kind: "for", data: { key: $2, value: $5, iterable: $9, block: $10 } }
+    => { type: "block", kind: "for", data: { key: $2, value: $5, iterable: $9, statements: $10 } }
 
     | "for" __ Word __ "in" __ Range RunBlock
-    => { type: "flow", kind: "for", data: { key: null, value: $2, iterable: $6, block: $7 } }
+    => { type: "block", kind: "for", data: { key: null, value: $2, iterable: $6, statements: $7 } }
 
     [Range]
     | "range" __ Expression __ "to" __ Expression
@@ -182,10 +182,10 @@ grammar {
 
     [If]
     | "if" __ Condition RunBlock
-    => { type: "flow", kind: "if", data: { condition: $2, block: $3 } }
+    => { type: "block", kind: "if", data: { condition: $2, statements: $3 } }
 
     | "if" __ Condition RunBlock _ "else" RunBlock
-    => { type: "flow", kind: "if", data: { condition: $2, block: $3, else: $6 } }
+    => { type: "block", kind: "if", data: { condition: $2, statements: $3, else: $6 } }
 
     [FlowControl]
     => { type: "statement", kind: $0.value, data: { target: $2?.value } }
@@ -224,7 +224,7 @@ grammar {
     => { ...$2, hoisted: false }
 
     [EventListener]
-    => { type: "event-listener", kind: $0.value, hoisted: true, data: { event: $2, block: $3 }}
+    => { type: "event-listener", kind: $0.value, hoisted: true, data: { event: $2, statements: $3 }}
     | "before" __ EventListenerTarget RunBlock
     | "after" __ EventListenerTarget RunBlock
 
@@ -264,7 +264,7 @@ grammar {
     | ActionFind
 
     | BareAction@action _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $2, block: { type: "block", data: { statements: [$action], hoisted: [] } } } }
+    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $2, statements: [$action] } }
 
     [BareAction]
     => ($0)

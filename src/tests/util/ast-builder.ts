@@ -25,16 +25,8 @@ function isHoisted(statement: AST.Statement.Node): boolean {
   return (statement as { hoisted?: boolean }).hoisted === true;
 }
 
-function block(statements: AST.Statement.Node[]): AST.Fragment.Block {
-  return {
-    type: "block",
-    data: statements.reduce<AST.Fragment.Block["data"]>(
-      (acc, statement) => isHoisted(statement)
-        ? { statements: acc.statements, hoisted: [...acc.hoisted, statement] }
-        : { statements: [...acc.statements, statement], hoisted: acc.hoisted },
-      { statements: [], hoisted: [] }
-    ),
-  };
+function statementList(statements: AST.Statement.Node[]): AST.Fragment.Statements {
+  return [...statements.filter(isHoisted), ...statements.filter(statement => !isHoisted(statement))];
 }
 
 // ---------------------------------------------------------------------------
@@ -191,12 +183,12 @@ export function domSubject(
   return {
     type: "statement-expression",
     kind: "dom-subject",
-    data: { subjects: subjects.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]], block: block(body) },
+    data: { subjects: subjects.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]], statements: statementList(body) },
   };
 }
 
 export function browserEventCapture(kind: "tab" | "popup" | "download", body: AST.Statement.Node[]): AST.StatementExpression.BrowserEventCapture {
-  return { type: "statement-expression", kind: "browser-event-capture", data: { type: kind, block: block(body) } };
+  return { type: "statement-expression", kind: "browser-event-capture", data: { type: kind, statements: statementList(body) } };
 }
 
 export function simpleAction(kind: "clear" | "press" | "focus" | "blur" | "unfocus" | "restart", target: AST.Expression.Node | Literal): AST.Action.Simple {
@@ -269,7 +261,7 @@ export function eventListener(
   body: AST.Statement.Node[],
   unhoisted?: true
 ): AST.Statement.EventListener.Node {
-  return { type: "event-listener", kind, hoisted: !unhoisted, data: { event: literal(target), block: block(body) } } as AST.Statement.EventListener.Node;
+  return { type: "event-listener", kind, hoisted: !unhoisted, data: { event: literal(target), statements: statementList(body) } } as AST.Statement.EventListener.Node;
 }
 
 export function nextEvent(target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal): AST.Expression.NextEvent {
@@ -295,11 +287,11 @@ export function loadStatement(runnable: AST.Statement.Fragment.Runnable, global?
 }
 
 export function blockRunnable(statements: AST.Statement.Node[]): AST.Statement.Fragment.Runnable {
-  return block(statements);
+  return statementList(statements);
 }
 
-export function tryStatement(body: AST.Statement.Node[]): AST.Statement.Try {
-  return { type: "statement", kind: "try", data: { block: block(body) } };
+export function tryStatement(body: AST.Statement.Node[]): AST.Block.Try {
+  return { type: "block", kind: "try", data: { statements: statementList(body) } };
 }
 
 export function devStatement(devCall: AST.Expression.Call): AST.Statement.Dev {
@@ -345,12 +337,12 @@ export function waitUntilStatement(condition: AST.Expression.Node | Literal): AS
   return { type: "statement", kind: "wait-until", data: { condition: literal(condition) } };
 }
 
-export function withinStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Statement.Within {
-  return { type: "statement", kind: "within", data: { context: literal(context), block: block(body) } };
+export function withinStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.Within {
+  return { type: "block", kind: "within", data: { context: literal(context), statements: statementList(body) } };
 }
 
-export function withinEveryStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Statement.WithinEvery {
-  return { type: "statement", kind: "within-every", data: { context: literal(context), block: block(body) } };
+export function withinEveryStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.WithinEvery {
+  return { type: "block", kind: "within-every", data: { context: literal(context), statements: statementList(body) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -373,18 +365,18 @@ export function ifFlow(
   condition: AST.Expression.Node | AST.Statement.Verify | Literal,
   body: AST.Statement.Node[],
   elseBody?: AST.Statement.Node[]
-): AST.Flow.If {
+): AST.Block.If {
   return elseBody === undefined
-    ? { type: "flow", kind: "if", data: { condition: literal(condition), block: block(body) } }
-    : { type: "flow", kind: "if", data: { condition: literal(condition), block: block(body), else: block(elseBody) } };
+    ? { type: "block", kind: "if", data: { condition: literal(condition), statements: statementList(body) } }
+    : { type: "block", kind: "if", data: { condition: literal(condition), statements: statementList(body), else: statementList(elseBody) } };
 }
 
-export function whileFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Flow.While {
-  return { type: "flow", kind: "while", data: { condition: literal(condition), block: block(body) } };
+export function whileFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.While {
+  return { type: "block", kind: "while", data: { condition: literal(condition), statements: statementList(body) } };
 }
 
-export function untilFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Flow.Until {
-  return { type: "flow", kind: "until", data: { condition: literal(condition), block: block(body) } };
+export function untilFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.Until {
+  return { type: "block", kind: "until", data: { condition: literal(condition), statements: statementList(body) } };
 }
 
 export function forFlow(
@@ -392,27 +384,27 @@ export function forFlow(
   value: string,
   iterable: AST.Expression.Node | AST.Expression.Range | Literal,
   body: AST.Statement.Node[]
-): AST.Flow.For {
-  return { type: "flow", kind: "for", data: { key, value, iterable: literal(iterable), block: block(body) } };
+): AST.Block.For {
+  return { type: "block", kind: "for", data: { key, value, iterable: literal(iterable), statements: statementList(body) } };
 }
 
 // ---------------------------------------------------------------------------
 // Test suites / define / functions
 // ---------------------------------------------------------------------------
 
-export function testSuite(name: string, body: AST.Statement.Node[]): AST.Statement.TestSuite {
-  return { type: "test-suite", data: { name, block: block(body) } };
+export function testSuite(name: string, body: AST.Statement.Node[]): AST.Block.TestSuite {
+  return { type: 'block', kind: "test-suite", data: { name, statements: statementList(body) } };
 }
 
 export function defineFunction(
   name: AST.Statement.Define.Fragment.FunctionName,
   args: string[],
-  body: { block: AST.Statement.Node[] } | { source: AST.Statement.Fragment.JsBlock },
+  body: { statements: AST.Statement.Node[] } | { source: AST.Statement.Fragment.JsBlock },
   browser: boolean,
   behavior: boolean
 ): AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction {
-  if ("block" in body) {
-    return { type: "define", kind: "function", hoisted: true, data: { name, args, block: block(body.block), browser, behavior } };
+  if ("statements" in body) {
+    return { type: "define", kind: "function", hoisted: true, data: { name, args, statements: statementList(body.statements), browser, behavior } };
   }
   return { type: "define", kind: "function", hoisted: true, data: { name, args, source: body.source, browser, behavior } };
 }
@@ -433,8 +425,8 @@ export function importNode(value: string): AST.Statement.Import {
 // Script
 // ---------------------------------------------------------------------------
 
-export function script(statements: AST.Statement.Node[], imports?: AST.Statement.Import[]): AST.Script {
+export function script(statements: AST.Statement.Node[], imports?: AST.Statement.Import[]): AST.Block.Script {
   return imports === undefined
-    ? { type: "script", block: block(statements) }
-    : { type: "script", imports, block: block(statements) };
+    ? { type: "block", kind: "script", data: { statements: statementList(statements) } }
+    : { type: "block", kind: "script", data: { imports, statements: statementList(statements) } };
 }

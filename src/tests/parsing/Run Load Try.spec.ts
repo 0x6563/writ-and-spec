@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,7 +22,7 @@ describe('Run Load Try', function () {
 	});
 
 	it('should parse run FUNCTIONCALL', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			runStatement(call('login', [
 				accessor(reference('vars'), 'username'),
 				accessor(reference('vars'), 'password')
@@ -31,25 +31,25 @@ describe('Run Load Try', function () {
 	});
 
 	it('should parse run in browser js', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			runStatement(jsSource('return 1'))
 		);
 	});
 
 	it('should parse load FUNCTIONCALL', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			assignment('context', loadStatement(call('init', [])))
 		);
 	});
 
 	it('should parse load globally FUNCTIONCALL', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			assignment('context', loadStatement(call('setup', []), true))
 		);
 	});
 
 	it('should parse try', function () {
-		expect(result[0].block.data.statements[4]).to.deep.equal(
+		expect(result[0].data.statements[4]).to.deep.equal(
 			tryStatement([click('right', undefined, selector('.might-not-exist'))])
 		);
 	});

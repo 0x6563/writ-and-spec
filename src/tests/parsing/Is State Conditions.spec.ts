@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,25 +22,25 @@ describe('Is State Conditions', function () {
 	});
 
 	it('should parse is', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			assignment('a', is('is', selector('.btn'), 'visible'))
 		);
 	});
 
 	it('should parse isnt', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			assignment('b', is('isnt', selector('.btn'), 'disabled'))
 		);
 	});
 
 	it("should parse isn't", function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			assignment('c', is("isnt", selector('.btn'), 'disabled'))
 		);
 	});
 
 	it('should parse a custom state name', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			assignment('d', is('is', selector('.user'), 'admin'))
 		);
 	});

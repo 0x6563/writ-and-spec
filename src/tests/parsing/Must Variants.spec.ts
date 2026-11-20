@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,31 +22,31 @@ describe('Must Variants', function () {
 	});
 
 	it('should parse must verify', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			must('must', verify(is('is', selector('.dashboard'), 'visible')))
 		);
 	});
 
 	it("should parse mustn't verify", function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			must("mustnt", verify(is('is', selector('.error'), 'visible')))
 		);
 	});
 
 	it('should parse mustnt verify', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			must('mustnt', verify(is('is', selector('.error'), 'visible')))
 		);
 	});
 
 	it('should parse must ACTION', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			must('must', click('right', undefined, selector('.submit')))
 		);
 	});
 
 	it('should parse must run', function () {
-		expect(result[0].block.data.statements[4]).to.deep.equal(
+		expect(result[0].data.statements[4]).to.deep.equal(
 			must('must', runStatement(call('login', [])))
 		);
 	});

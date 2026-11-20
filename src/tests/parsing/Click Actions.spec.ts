@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,25 +22,25 @@ describe('Click Actions', function () {
 	});
 
 	it('should default button to right with no click-type modifier', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			click('right', undefined, selector('.btn'))
 		);
 	});
 
 	it('should capture the left click-type modifier', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			click('left', undefined, selector('.btn'))
 		);
 	});
 
 	it('should capture double click-type and a behavior modifier', function () {
-		expect(result[0].block.data.statements[2]).to.deep.equal(
+		expect(result[0].data.statements[2]).to.deep.equal(
 			click('double', 'slowly', selector('.btn'))
 		);
 	});
 
 	it('should capture an in-scope suffix', function () {
-		expect(result[0].block.data.statements[3]).to.deep.equal(
+		expect(result[0].data.statements[3]).to.deep.equal(
 			domSubject([selector('.modal')], [click('right', undefined, selector('.btn'))])
 		);
 	});

@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import { parseSpecInput } from '../util/parse-spec-input.ts';
 import type { AST } from '../../types/ast.d.ts';
 const { error, result: rawResult } = await parseSpecInput(import.meta.url);
-const result = rawResult as AST.Script[];
+const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
@@ -22,13 +22,13 @@ describe('Verify Basic', function () {
 	});
 
 	it('should parse an unlabeled verify', function () {
-		expect(result[0].block.data.statements[0]).to.deep.equal(
+		expect(result[0].data.statements[0]).to.deep.equal(
 			verify(is('is', selector('.dashboard'), 'visible'))
 		);
 	});
 
 	it('should parse a labeled verify with by', function () {
-		expect(result[0].block.data.statements[1]).to.deep.equal(
+		expect(result[0].data.statements[1]).to.deep.equal(
 			verify(is('is', selector('.dashboard'), 'visible'), 'can', 'labeled check')
 		);
 	});

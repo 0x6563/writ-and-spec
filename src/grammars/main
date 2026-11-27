@@ -2,8 +2,8 @@ import * from "lexer";
 
 grammar {
     [Start]
-    | _ Imports __ Statements _ => { type: "block", kind: "script", data: { imports: $1, statements: [...$3.hoisted, ...$3.statements] } }
-    | _ Statements _ => { type: "block", kind: "script", data: { statements: [...$1.hoisted, ...$1.statements] } }
+    | _ Imports __ Statements _ => { type: "block", kind: "script", data: { inputs: [], imports: $1, statements: [...$3.hoisted, ...$3.statements] } }
+    | _ Statements _ => { type: "block", kind: "script", data: { inputs: [], statements: [...$1.hoisted, ...$1.statements] } }
 
     [Imports]
     | Import => [$0]
@@ -35,47 +35,47 @@ grammar {
     | Comment
 
     | "try" _ Block
-    => { type: "block", kind: "try", data: { statements: $2 } }
+    => { type: "block", kind: "try", data: { inputs: [], statements: $2 } }
 
     | StatementRun
     | Verify
 
     | Must __ Verify
-    => { type: "statement", kind: $0, data: { statement: $2 } }
+    => { type: "statement", kind: $0, data: { inputs: [$2] } }
 
 	| Must __ StatementRun
-    => { type: "statement", kind: $0, data: { statement: $2 } }
+    => { type: "statement", kind: $0, data: { inputs: [$2] } }
 
 	| Must __ Action
-    => { type: "statement", kind: $0, data: { statement: $2 } }
+    => { type: "statement", kind: $0, data: { inputs: [$2] } }
 
     | "wait" __ DurationList
-    => { type: "statement", kind: "wait", data: { duration: $2 } }
+    => { type: "statement", kind: "wait", data: { inputs: [$2] } }
 
     | "wait" __ "until" __ Expression
-    => { type: "statement", kind: "wait-until", data: { condition: $4 } }
+    => { type: "statement", kind: "wait-until", data: { inputs: [], condition: $4 } }
 
     | "within" __ Exp_L1 RunBlock
-    => { type: "block", kind: "within", data: { context: $2, statements: $3 } }
+    => { type: "block", kind: "within", data: { inputs: [$2], statements: $3 } }
 
     | "within" __ "every" __ Exp_L1 RunBlock
-    => { type: "block", kind: "within-every", data: { context: $4, statements: $5 } }
+    => { type: "block", kind: "within-every", data: { inputs: [$4], statements: $5 } }
 
     | "log" __ Expression
-    => { type: "statement", kind: "log", data: { expression: $2 } }
+    => { type: "statement", kind: "log", data: { inputs: [$2] } }
 
     | "delete" __ Expression
-    => { type: "statement", kind: "delete", data: { expression: $2 } }
+    => { type: "statement", kind: "delete", data: { inputs: [], target: $2 } }
 
     | "dev" __ FunctionCall
-    => { type: "statement", kind: "dev", data: { call: $2 } }
+    => { type: "statement", kind: "dev", data: { inputs: [], call: $2 } }
 
     [Comment]
         | <comment_open> (<comment> _)+  <comment_close>
-        => { type: "comment", kind: "block", data: { comment: $1.map(t => t[0].value).join('') } }
+        => { type: "comment", kind: "block", data: { inputs: [], comment: $1.map(t => t[0].value).join('') } }
 
         | <comment_marker> <comment>
-        => { type: "comment", kind: "inline", data: { comment: $1.value } }
+        => { type: "comment", kind: "inline", data: { inputs: [], comment: $1.value } }
 
     [Block]
     | "{" _ Statements _ "}"
@@ -93,19 +93,19 @@ grammar {
 
     [TestSuite]
     | "test" __ "suite" __ String _ Block
-    => { type: "block", kind: "test-suite", data: { name: $4, statements: $6 } }
+    => { type: "block", kind: "test-suite", data: { inputs: [], name: $4, statements: $6 } }
 
     [Define]
     | "define" __ ("browser" __)? ("behavior" __)? _ Function
     => { ...$5, data: { ...$5.data, browser: !!$2, behavior: !!$3 } }
 
     | "define" __ "behavior" __ Word _ "=" _ Object
-    => { type: "define", kind: "behavior", hoisted: true, data: { name: $4, value: $8 } }
+    => { type: "define", kind: "behavior", hoisted: true, data: { inputs: [$8], name: $4 } }
 
     [Function]
-    => { type: "define", kind: "function", hoisted: true, data: { name: $2, args: $3, source: $5 } }
+    => { type: "define", kind: "function", hoisted: true, data: { inputs: [], name: $2, args: $3, source: $5 } }
     | "function" __ FunctionName FunctionArgs _ Block
-    => { type: "define", kind: "function", hoisted: true, data: { name: $2, args: $3, statements: $5 } }
+    => { type: "define", kind: "function", hoisted: true, data: { inputs: [], name: $2, args: $3, statements: $5 } }
 
     | "js" __ FunctionName FunctionArgs _ JsBlock
     | "javascript"  __ FunctionName FunctionArgs _ JsBlock
@@ -119,7 +119,7 @@ grammar {
 
     [Assignment]
     | Accessor@target _ "=" _ Assignable@value
-    => { type: "statement", kind: "assignment", data: { target: $target, value: $value } }
+    => { type: "statement", kind: "assignment", data: { inputs: [], target: $target, value: $value } }
 
     [Assignable]
     => ($0)
@@ -132,19 +132,19 @@ grammar {
 
     [ActionFind]
     | "find" __ Exp_L1
-    => { type: "action", kind: "find", data: { every: false, target: $2 } }
+    => { type: "action", kind: "find", data: { inputs: [$2], every: false } }
 
     | "find" __ "every" __ Exp_L1
-    => { type: "action", kind: "find", data: { every: true, target: $4 } }
+    => { type: "action", kind: "find", data: { inputs: [$4], every: true } }
 
     | "find" __ Exp_L1 _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $4, statements: [{ type: "action", kind: "find", data: { every: false, target: $2 } }] } }
+    => { type: "statement-expression", kind: "dom-subject", data: { inputs: $4, statements: [{ type: "action", kind: "find", data: { inputs: [$2], every: false } }] } }
 
     | "find" __ "every" __ Exp_L1 _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $6, statements: [{ type: "action", kind: "find", data: { every: true, target: $4 } }] } }
+    => { type: "statement-expression", kind: "dom-subject", data: { inputs: $6, statements: [{ type: "action", kind: "find", data: { inputs: [$4], every: true } }] } }
 
     [Capture]
-    => { type: "statement-expression", kind: "browser-event-capture", data: { type: $0.value, statements: [$4] } }
+    => { type: "statement-expression", kind: "browser-event-capture", data: { inputs: [], type: $0.value, statements: [$4] } }
     | "tab" __ "from" __ Action
     | "popup" __ "from" __ Action
     | "download" __ "from" __ Action
@@ -152,19 +152,19 @@ grammar {
 
     [Loop]
     | "while" __ Expression RunBlock
-    => { type: "block", kind: "while", data: { condition: $2, statements: $3 } }
+    => { type: "block", kind: "while", data: { inputs: [], condition: $2, statements: $3 } }
 
     | "until" __ Expression RunBlock
-    => { type: "block", kind: "until", data: { condition: $2, statements: $3 } }
+    => { type: "block", kind: "until", data: { inputs: [], condition: $2, statements: $3 } }
 
     | "for" __ Word __ "in" __ Expression RunBlock
-    => { type: "block", kind: "for", data: { key: null, value: $2, iterable: $6, statements: $7 } }
+    => { type: "block", kind: "for", data: { inputs: [$6], key: null, value: $2, statements: $7 } }
 
     | "for" __ Word "," _ Word __ "in" __ Expression RunBlock
-    => { type: "block", kind: "for", data: { key: $2, value: $5, iterable: $9, statements: $10 } }
+    => { type: "block", kind: "for", data: { inputs: [$9], key: $2, value: $5, statements: $10 } }
 
     | "for" __ Word __ "in" __ Range RunBlock
-    => { type: "block", kind: "for", data: { key: null, value: $2, iterable: $6, statements: $7 } }
+    => { type: "block", kind: "for", data: { inputs: [$6], key: null, value: $2, statements: $7 } }
 
     [Range]
     | "range" __ Expression __ "to" __ Expression
@@ -182,13 +182,13 @@ grammar {
 
     [If]
     | "if" __ Condition RunBlock
-    => { type: "block", kind: "if", data: { condition: $2, statements: $3 } }
+    => { type: "block", kind: "if", data: { inputs: [$2], statements: $3 } }
 
     | "if" __ Condition RunBlock _ "else" RunBlock
-    => { type: "block", kind: "if", data: { condition: $2, statements: $3, else: $6 } }
+    => { type: "block", kind: "if", data: { inputs: [$2], statements: $3, else: $6 } }
 
     [FlowControl]
-    => { type: "statement", kind: $0.value, data: { target: $2?.value } }
+    => { type: "statement", kind: $0.value, data: { inputs: [], target: $2?.value } }
     | "stop" __ "suite"
     | "stop" __ "app"
     | "stop" __ "event"
@@ -197,14 +197,14 @@ grammar {
 
     [StatementRun]
     | "run" _ Runnable
-    => { type: "statement", kind: "run", data: { runnable: $2 } }
+    => { type: "statement", kind: "run", data: { inputs: [], runnable: $2 } }
 
     [StatementLoad]
     | "load" _ Runnable
-    => { type: "statement", kind: "load", data: { runnable: $2 } }
+    => { type: "statement", kind: "load", data: { inputs: [], runnable: $2 } }
 
     | "load" __ "globally" _ Runnable
-    => { type: "statement", kind: "load", data: { runnable: $4, global: true } }
+    => { type: "statement", kind: "load", data: { inputs: [], runnable: $4, global: true } }
 
     [Runnable]
     | FunctionCall
@@ -224,19 +224,11 @@ grammar {
     => { ...$2, hoisted: false }
 
     [EventListener]
-    => { type: "event-listener", kind: $0.value, hoisted: true, data: { event: $2, statements: $3 }}
-    | "before" __ EventListenerTarget RunBlock
-    | "after" __ EventListenerTarget RunBlock
+    | ("before" | "after") __ ChannelEvent RunBlock
+    => { type: "event-listener", kind: $0[0].value, hoisted: true, data: { inputs: [], event: $2, statements: $3 } }
 
-    [EventListenerTarget]
-    => ($0)
-    | ChannelEvent
-    | Expression
-
-    [EventSource]
-    => ($0)
-    | ChannelEvent
-    | Exp_L1
+    | ("before" | "after") __ Expression RunBlock
+    => { type: "event-listener", kind: $0[0].value, hoisted: true, data: { inputs: [$2], statements: $3 } }
 
     [ChannelEvent]
     | Channel __ Word
@@ -264,7 +256,7 @@ grammar {
     | ActionFind
 
     | BareAction@action _ InChain
-    => { type: "statement-expression", kind: "dom-subject", data: { subjects: $2, statements: [$action] } }
+    => { type: "statement-expression", kind: "dom-subject", data: { inputs: $2, statements: [$action] } }
 
     [BareAction]
     => ($0)
@@ -280,7 +272,7 @@ grammar {
     | ActionUpload
 
     [ActionSimple]
-    => { type: "action", kind: $0.value, data: { target: $target } }
+    => { type: "action", kind: $0.value, data: { inputs: [$target] } }
     | "clear" __ Expression@target
     | "press" __ Expression@target
     | "focus" __ Expression@target
@@ -290,42 +282,42 @@ grammar {
 
     [ActionNavigate]
     | "navigate" __ "to" __ Expression@destination
-    => { type: "action", kind: $0.value, data: { destination: $destination } }
+    => { type: "action", kind: $0.value, data: { inputs: [$destination] } }
 
     | "navigate" __ NavigationDirection@direction
-    => { type: "action", kind: $0.value, data: { direction: $direction } }
+    => { type: "action", kind: $0.value, data: { inputs: [], direction: $direction } }
 
     [ActionClick]
     | (ClickType __)? "click" __ Expression@target (__ Word)?
-    => { type: "action", kind: "click", data: { button: $0?.[0] || "right", behavior: $4?.[1], target: $target } }
+    => { type: "action", kind: "click", data: { inputs: [$target], button: $0?.[0] || "right", behavior: $4?.[1] } }
 
     [ActionType]
     | "type" __ Expression@content (__ Word)? __ "in" __ Expression@target
-    => { type: "action", kind: $0.value, data: { behavior: $3?.[1], target: $target, content: $content } }
+    => { type: "action", kind: $0.value, data: { inputs: [$content, $target], behavior: $3?.[1] } }
 
     [ActionHover]
     | "hover" __ Expression@target (__ Word)?
-    => { type: "action", kind: $0.value, data: { behavior: $3?.[1], target: $target } }
+    => { type: "action", kind: $0.value, data: { inputs: [$target], behavior: $3?.[1] } }
 
     [ActionDrag]
     | "drag" __ Expression@source (__ Word)? __ "to" __ Expression@destination
-    => { type: "action", kind: $0.value, data: { behavior: $3?.[1], source: $source, destination: $destination } }
+    => { type: "action", kind: $0.value, data: { inputs: [$source, $destination], behavior: $3?.[1] } }
 
     [ActionScroll]
     | "scroll" __ (Word __)? "to" __ ScrollTarget
-    => { type: "action", kind: $0.value, data: { behavior: $2?.[0], target: $5 } }
+    => { type: "action", kind: $0.value, data: { inputs: [$5], behavior: $2?.[0] } }
 
     [ActionClose]
     | "close" __ ("tab" | "popup")
-    => { type: "action", kind: $0.value, data: { target: $2[0].value } }
+    => { type: "action", kind: $0.value, data: { inputs: [], target: $2[0].value } }
 
     [ActionResize]
     | "resize" __ "tab" __ "to" __ Expression@width __ Expression@height
-    => { type: "action", kind: $0.value, data: { width: $width, height: $height } }
+    => { type: "action", kind: $0.value, data: { inputs: [$width, $height] } }
 
     [ActionUpload]
     | "upload" __ Expression@file __ "to" __ Expression@target
-    => { type: "action", kind: $0.value, data: { file: $file, target: $target } }
+    => { type: "action", kind: $0.value, data: { inputs: [$file, $target] } }
 
     [NavigationDirection]
     => ($0.value)
@@ -334,7 +326,7 @@ grammar {
     | "reload"
 
     [ScrollTarget]
-    => ($0.value)
+    => { type: "expression", kind: "edge", data: { inputs: [], edge: $0.value } }
     | Expression
     => ($0)
     | "top"
@@ -431,9 +423,11 @@ grammar {
 	[Exp_L8] Exp_L9 =>($0)
 
 	[Exp_L0]
-        => { type: "expression", kind: $0.value, data: { inputs: [], event: $2 } }
-		| "next" __ EventSource
-		| "every" __ EventSource
+		| ("next" | "every") __ ChannelEvent
+        => { type: "expression", kind: $0[0].value, data: { inputs: [], event: $2 } }
+
+		| ("next" | "every") __ Exp_L1
+        => { type: "expression", kind: $0[0].value, data: { inputs: [$2] } }
 
 	[Exp_L1]
         => { type: "expression", kind: $2.value, data: { inputs: [$left, $right] } }
@@ -522,14 +516,14 @@ grammar {
         => (true)
 
 	[Accessor]
-        => { type: "expression", kind: "accessor", data: { inputs: [], root: $0, path: $1 } }
+        => { type: "expression", kind: "accessor", data: { inputs: [$0], path: $1 } }
 
         | Group Path_Segment_List
 		| CSS_Selector Path_Segment_List
 		| FunctionCall Path_Segment_List
 
 		| Word@name Path_Segment_List@segments
-        => { type: "expression", kind: "accessor", data: { inputs: [], root: { type: "expression", kind: "reference", data: { inputs: [], name: $name } }, path: $segments } }
+        => { type: "expression", kind: "accessor", data: { inputs: [{ type: "expression", kind: "reference", data: { inputs: [], name: $name } }], path: $segments } }
 
 		| Word@name
         => { type: "expression", kind: "reference", data: { inputs: [], name: $name } }

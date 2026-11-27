@@ -9,19 +9,19 @@ class grammar {
         grammar: {
             rules: {
                 Accessor: [
-                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [], root: data[0], path: data[1] }}; }, symbols: [ "Group", "Path_Segment_List" ] },
-                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [], root: data[0], path: data[1] }}; }, symbols: [ "CSS_Selector", "Path_Segment_List" ] },
-                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [], root: data[0], path: data[1] }}; }, symbols: [ "FunctionCall", "Path_Segment_List" ] },
-                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [], root: { type: "expression", kind: "reference", data: { inputs: [], name: data[0] } }, path: data[1] }}; }, symbols: [ "Word", "Path_Segment_List" ] },
+                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [data[0]], path: data[1] }}; }, symbols: [ "Group", "Path_Segment_List" ] },
+                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [data[0]], path: data[1] }}; }, symbols: [ "CSS_Selector", "Path_Segment_List" ] },
+                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [data[0]], path: data[1] }}; }, symbols: [ "FunctionCall", "Path_Segment_List" ] },
+                    { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "accessor", data: { inputs: [{ type: "expression", kind: "reference", data: { inputs: [], name: data[0] } }], path: data[1] }}; }, symbols: [ "Word", "Path_Segment_List" ] },
                     { name: "Accessor", postprocess: ({data}) => { return {type: "expression", kind: "reference", data: { inputs: [], name: data[0] }}; }, symbols: [ "Word" ] }
                 ],
                 Action: [
                     { name: "Action", postprocess: ({data}) => { return (data[0]); }, symbols: [ "BareAction" ] },
                     { name: "Action", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ActionFind" ] },
-                    { name: "Action", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { subjects: data[2], statements: [data[0]] }}; }, symbols: [ "BareAction", "_", "InChain" ] }
+                    { name: "Action", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { inputs: data[2], statements: [data[0]] }}; }, symbols: [ "BareAction", "_", "InChain" ] }
                 ],
                 ActionClick: [
-                    { name: "ActionClick", postprocess: ({data}) => { return {type: "action", kind: "click", data: { button: data[0]?.[0] || "right", behavior: data[4]?.[1], target: data[3] }}; }, symbols: [ "ActionClick.RPT01x1", { literal: "click" }, "__", "Expression", "ActionClick.RPT01x2" ] }
+                    { name: "ActionClick", postprocess: ({data}) => { return {type: "action", kind: "click", data: { inputs: [data[3]], button: data[0]?.[0] || "right", behavior: data[4]?.[1] }}; }, symbols: [ "ActionClick.RPT01x1", { literal: "click" }, "__", "Expression", "ActionClick.RPT01x2" ] }
                 ],
                 "ActionClick.RPT01x1": [
                     { name: "ActionClick.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "ActionClick.RPT01x1.SUBx1" ] },
@@ -38,14 +38,14 @@ class grammar {
                     { name: "ActionClick.RPT01x2.SUBx1", symbols: [ "__", "Word" ] }
                 ],
                 ActionClose: [
-                    { name: "ActionClose", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2][0].value }}; }, symbols: [ { literal: "close" }, "__", "ActionClose.SUBx1" ] }
+                    { name: "ActionClose", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [], target: data[2][0].value }}; }, symbols: [ { literal: "close" }, "__", "ActionClose.SUBx1" ] }
                 ],
                 "ActionClose.SUBx1": [
                     { name: "ActionClose.SUBx1", symbols: [ { literal: "tab" } ] },
                     { name: "ActionClose.SUBx1", symbols: [ { literal: "popup" } ] }
                 ],
                 ActionDrag: [
-                    { name: "ActionDrag", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { behavior: data[3]?.[1], source: data[2], destination: data[7] }}; }, symbols: [ { literal: "drag" }, "__", "Expression", "ActionDrag.RPT01x1", "__", { literal: "to" }, "__", "Expression" ] }
+                    { name: "ActionDrag", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2], data[7]], behavior: data[3]?.[1] }}; }, symbols: [ { literal: "drag" }, "__", "Expression", "ActionDrag.RPT01x1", "__", { literal: "to" }, "__", "Expression" ] }
                 ],
                 "ActionDrag.RPT01x1": [
                     { name: "ActionDrag.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "ActionDrag.RPT01x1.SUBx1" ] },
@@ -55,13 +55,13 @@ class grammar {
                     { name: "ActionDrag.RPT01x1.SUBx1", symbols: [ "__", "Word" ] }
                 ],
                 ActionFind: [
-                    { name: "ActionFind", postprocess: ({data}) => { return {type: "action", kind: "find", data: { every: false, target: data[2] }}; }, symbols: [ { literal: "find" }, "__", "Exp_L1" ] },
-                    { name: "ActionFind", postprocess: ({data}) => { return {type: "action", kind: "find", data: { every: true, target: data[4] }}; }, symbols: [ { literal: "find" }, "__", { literal: "every" }, "__", "Exp_L1" ] },
-                    { name: "ActionFind", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { subjects: data[4], statements: [{ type: "action", kind: "find", data: { every: false, target: data[2] } }] }}; }, symbols: [ { literal: "find" }, "__", "Exp_L1", "_", "InChain" ] },
-                    { name: "ActionFind", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { subjects: data[6], statements: [{ type: "action", kind: "find", data: { every: true, target: data[4] } }] }}; }, symbols: [ { literal: "find" }, "__", { literal: "every" }, "__", "Exp_L1", "_", "InChain" ] }
+                    { name: "ActionFind", postprocess: ({data}) => { return {type: "action", kind: "find", data: { inputs: [data[2]], every: false }}; }, symbols: [ { literal: "find" }, "__", "Exp_L1" ] },
+                    { name: "ActionFind", postprocess: ({data}) => { return {type: "action", kind: "find", data: { inputs: [data[4]], every: true }}; }, symbols: [ { literal: "find" }, "__", { literal: "every" }, "__", "Exp_L1" ] },
+                    { name: "ActionFind", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { inputs: data[4], statements: [{ type: "action", kind: "find", data: { inputs: [data[2]], every: false } }] }}; }, symbols: [ { literal: "find" }, "__", "Exp_L1", "_", "InChain" ] },
+                    { name: "ActionFind", postprocess: ({data}) => { return {type: "statement-expression", kind: "dom-subject", data: { inputs: data[6], statements: [{ type: "action", kind: "find", data: { inputs: [data[4]], every: true } }] }}; }, symbols: [ { literal: "find" }, "__", { literal: "every" }, "__", "Exp_L1", "_", "InChain" ] }
                 ],
                 ActionHover: [
-                    { name: "ActionHover", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { behavior: data[3]?.[1], target: data[2] }}; }, symbols: [ { literal: "hover" }, "__", "Expression", "ActionHover.RPT01x1" ] }
+                    { name: "ActionHover", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]], behavior: data[3]?.[1] }}; }, symbols: [ { literal: "hover" }, "__", "Expression", "ActionHover.RPT01x1" ] }
                 ],
                 "ActionHover.RPT01x1": [
                     { name: "ActionHover.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "ActionHover.RPT01x1.SUBx1" ] },
@@ -71,14 +71,14 @@ class grammar {
                     { name: "ActionHover.RPT01x1.SUBx1", symbols: [ "__", "Word" ] }
                 ],
                 ActionNavigate: [
-                    { name: "ActionNavigate", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { destination: data[4] }}; }, symbols: [ { literal: "navigate" }, "__", { literal: "to" }, "__", "Expression" ] },
-                    { name: "ActionNavigate", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { direction: data[2] }}; }, symbols: [ { literal: "navigate" }, "__", "NavigationDirection" ] }
+                    { name: "ActionNavigate", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[4]] }}; }, symbols: [ { literal: "navigate" }, "__", { literal: "to" }, "__", "Expression" ] },
+                    { name: "ActionNavigate", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [], direction: data[2] }}; }, symbols: [ { literal: "navigate" }, "__", "NavigationDirection" ] }
                 ],
                 ActionResize: [
-                    { name: "ActionResize", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { width: data[6], height: data[8] }}; }, symbols: [ { literal: "resize" }, "__", { literal: "tab" }, "__", { literal: "to" }, "__", "Expression", "__", "Expression" ] }
+                    { name: "ActionResize", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[6], data[8]] }}; }, symbols: [ { literal: "resize" }, "__", { literal: "tab" }, "__", { literal: "to" }, "__", "Expression", "__", "Expression" ] }
                 ],
                 ActionScroll: [
-                    { name: "ActionScroll", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { behavior: data[2]?.[0], target: data[5] }}; }, symbols: [ { literal: "scroll" }, "__", "ActionScroll.RPT01x1", { literal: "to" }, "__", "ScrollTarget" ] }
+                    { name: "ActionScroll", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[5]], behavior: data[2]?.[0] }}; }, symbols: [ { literal: "scroll" }, "__", "ActionScroll.RPT01x1", { literal: "to" }, "__", "ScrollTarget" ] }
                 ],
                 "ActionScroll.RPT01x1": [
                     { name: "ActionScroll.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "ActionScroll.RPT01x1.SUBx1" ] },
@@ -88,15 +88,15 @@ class grammar {
                     { name: "ActionScroll.RPT01x1.SUBx1", symbols: [ "Word", "__" ] }
                 ],
                 ActionSimple: [
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "clear" }, "__", "Expression" ] },
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "press" }, "__", "Expression" ] },
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "focus" }, "__", "Expression" ] },
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "blur" }, "__", "Expression" ] },
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "unfocus" }, "__", "Expression" ] },
-                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { target: data[2] }}; }, symbols: [ { literal: "restart" }, "__", "Expression" ] }
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "clear" }, "__", "Expression" ] },
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "press" }, "__", "Expression" ] },
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "focus" }, "__", "Expression" ] },
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "blur" }, "__", "Expression" ] },
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "unfocus" }, "__", "Expression" ] },
+                    { name: "ActionSimple", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2]] }}; }, symbols: [ { literal: "restart" }, "__", "Expression" ] }
                 ],
                 ActionType: [
-                    { name: "ActionType", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { behavior: data[3]?.[1], target: data[7], content: data[2] }}; }, symbols: [ { literal: "type" }, "__", "Expression", "ActionType.RPT01x1", "__", { literal: "in" }, "__", "Expression" ] }
+                    { name: "ActionType", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2], data[7]], behavior: data[3]?.[1] }}; }, symbols: [ { literal: "type" }, "__", "Expression", "ActionType.RPT01x1", "__", { literal: "in" }, "__", "Expression" ] }
                 ],
                 "ActionType.RPT01x1": [
                     { name: "ActionType.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "ActionType.RPT01x1.SUBx1" ] },
@@ -106,7 +106,7 @@ class grammar {
                     { name: "ActionType.RPT01x1.SUBx1", symbols: [ "__", "Word" ] }
                 ],
                 ActionUpload: [
-                    { name: "ActionUpload", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { file: data[2], target: data[6] }}; }, symbols: [ { literal: "upload" }, "__", "Expression", "__", { literal: "to" }, "__", "Expression" ] }
+                    { name: "ActionUpload", postprocess: ({data}) => { return {type: "action", kind: data[0].value, data: { inputs: [data[2], data[6]] }}; }, symbols: [ { literal: "upload" }, "__", "Expression", "__", { literal: "to" }, "__", "Expression" ] }
                 ],
                 Array: [
                     { name: "Array", postprocess: ({data}) => { return {type: "expression", kind: "array", data: { inputs: [] }}; }, symbols: [ { literal: "[" }, "_", { literal: "]" } ] },
@@ -121,7 +121,7 @@ class grammar {
                     { name: "Assignable", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ActionFind" ] }
                 ],
                 Assignment: [
-                    { name: "Assignment", postprocess: ({data}) => { return {type: "statement", kind: "assignment", data: { target: data[0], value: data[4] }}; }, symbols: [ "Accessor", "_", { literal: "=" }, "_", "Assignable" ] }
+                    { name: "Assignment", postprocess: ({data}) => { return {type: "statement", kind: "assignment", data: { inputs: [], target: data[0], value: data[4] }}; }, symbols: [ "Accessor", "_", { literal: "=" }, "_", "Assignable" ] }
                 ],
                 BareAction: [
                     { name: "BareAction", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ActionSimple" ] },
@@ -152,9 +152,9 @@ class grammar {
                     { name: "Can", postprocess: ({data}) => { return ("cant"); }, symbols: [ { literal: "can't" } ] }
                 ],
                 Capture: [
-                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "tab" }, "__", { literal: "from" }, "__", "Action" ] },
-                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "popup" }, "__", { literal: "from" }, "__", "Action" ] },
-                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "download" }, "__", { literal: "from" }, "__", "Action" ] }
+                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { inputs: [], type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "tab" }, "__", { literal: "from" }, "__", "Action" ] },
+                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { inputs: [], type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "popup" }, "__", { literal: "from" }, "__", "Action" ] },
+                    { name: "Capture", postprocess: ({data}) => { return {type: "statement-expression", kind: "browser-event-capture", data: { inputs: [], type: data[0].value, statements: [data[4]] }}; }, symbols: [ { literal: "download" }, "__", { literal: "from" }, "__", "Action" ] }
                 ],
                 Channel: [
                     { name: "Channel", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "tab" } ] },
@@ -174,8 +174,8 @@ class grammar {
                     { name: "ClickType", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "double" } ] }
                 ],
                 Comment: [
-                    { name: "Comment", postprocess: ({data}) => { return {type: "comment", kind: "block", data: { comment: data[1].map(t => t[0].value).join('') }}; }, symbols: [ { token: "comment_open" }, "Comment.RPT1Nx1", { token: "comment_close" } ] },
-                    { name: "Comment", postprocess: ({data}) => { return {type: "comment", kind: "inline", data: { comment: data[1].value }}; }, symbols: [ { token: "comment_marker" }, { token: "comment" } ] }
+                    { name: "Comment", postprocess: ({data}) => { return {type: "comment", kind: "block", data: { inputs: [], comment: data[1].map(t => t[0].value).join('') }}; }, symbols: [ { token: "comment_open" }, "Comment.RPT1Nx1", { token: "comment_close" } ] },
+                    { name: "Comment", postprocess: ({data}) => { return {type: "comment", kind: "inline", data: { inputs: [], comment: data[1].value }}; }, symbols: [ { token: "comment_marker" }, { token: "comment" } ] }
                 ],
                 "Comment.RPT1Nx1": [
                     { name: "Comment.RPT1Nx1", symbols: [ "Comment.RPT1Nx1.SUBx1" ] },
@@ -199,7 +199,7 @@ class grammar {
                 ],
                 Define: [
                     { name: "Define", postprocess: ({data}) => { return {...data[5], data: { ...data[5].data, browser: !!data[2], behavior: !!data[3] }}; }, symbols: [ { literal: "define" }, "__", "Define.RPT01x1", "Define.RPT01x2", "_", "Function" ] },
-                    { name: "Define", postprocess: ({data}) => { return {type: "define", kind: "behavior", hoisted: true, data: { name: data[4], value: data[8] }}; }, symbols: [ { literal: "define" }, "__", { literal: "behavior" }, "__", "Word", "_", { literal: "=" }, "_", "Object" ] }
+                    { name: "Define", postprocess: ({data}) => { return {type: "define", kind: "behavior", hoisted: true, data: { inputs: [data[8]], name: data[4] }}; }, symbols: [ { literal: "define" }, "__", { literal: "behavior" }, "__", "Word", "_", { literal: "=" }, "_", "Object" ] }
                 ],
                 "Define.RPT01x1": [
                     { name: "Define.RPT01x1", postprocess: ({data}) => data[0], symbols: [ "Define.RPT01x1.SUBx1" ] },
@@ -229,16 +229,16 @@ class grammar {
                     { name: "DurationList", postprocess: ({data}) => { return {type: "expression", kind: "duration-list", data: { inputs: [data[0]] }}; }, symbols: [ "Duration" ] }
                 ],
                 EventListener: [
-                    { name: "EventListener", postprocess: ({data}) => { return {type: "event-listener", kind: data[0].value, hoisted: true, data: { event: data[2], statements: data[3] }}; }, symbols: [ { literal: "before" }, "__", "EventListenerTarget", "RunBlock" ] },
-                    { name: "EventListener", postprocess: ({data}) => { return {type: "event-listener", kind: data[0].value, hoisted: true, data: { event: data[2], statements: data[3] }}; }, symbols: [ { literal: "after" }, "__", "EventListenerTarget", "RunBlock" ] }
+                    { name: "EventListener", postprocess: ({data}) => { return {type: "event-listener", kind: data[0][0].value, hoisted: true, data: { inputs: [], event: data[2], statements: data[3] }}; }, symbols: [ "EventListener.SUBx1", "__", "ChannelEvent", "RunBlock" ] },
+                    { name: "EventListener", postprocess: ({data}) => { return {type: "event-listener", kind: data[0][0].value, hoisted: true, data: { inputs: [data[2]], statements: data[3] }}; }, symbols: [ "EventListener.SUBx2", "__", "Expression", "RunBlock" ] }
                 ],
-                EventListenerTarget: [
-                    { name: "EventListenerTarget", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ChannelEvent" ] },
-                    { name: "EventListenerTarget", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Expression" ] }
+                "EventListener.SUBx1": [
+                    { name: "EventListener.SUBx1", symbols: [ { literal: "before" } ] },
+                    { name: "EventListener.SUBx1", symbols: [ { literal: "after" } ] }
                 ],
-                EventSource: [
-                    { name: "EventSource", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ChannelEvent" ] },
-                    { name: "EventSource", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Exp_L1" ] }
+                "EventListener.SUBx2": [
+                    { name: "EventListener.SUBx2", symbols: [ { literal: "before" } ] },
+                    { name: "EventListener.SUBx2", symbols: [ { literal: "after" } ] }
                 ],
                 ExpList: [
                     { name: "ExpList", postprocess: ({data}) => { return (data[0]); }, symbols: [ "ExpsCommaSeparated" ] },
@@ -246,8 +246,16 @@ class grammar {
                 ],
                 Exp_L0: [
                     { name: "Exp_L0", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Exp_L1" ] },
-                    { name: "Exp_L0", postprocess: ({data}) => { return {type: "expression", kind: data[0].value, data: { inputs: [], event: data[2] }}; }, symbols: [ { literal: "next" }, "__", "EventSource" ] },
-                    { name: "Exp_L0", postprocess: ({data}) => { return {type: "expression", kind: data[0].value, data: { inputs: [], event: data[2] }}; }, symbols: [ { literal: "every" }, "__", "EventSource" ] }
+                    { name: "Exp_L0", postprocess: ({data}) => { return {type: "expression", kind: data[0][0].value, data: { inputs: [], event: data[2] }}; }, symbols: [ "Exp_L0.SUBx1", "__", "ChannelEvent" ] },
+                    { name: "Exp_L0", postprocess: ({data}) => { return {type: "expression", kind: data[0][0].value, data: { inputs: [data[2]] }}; }, symbols: [ "Exp_L0.SUBx2", "__", "Exp_L1" ] }
+                ],
+                "Exp_L0.SUBx1": [
+                    { name: "Exp_L0.SUBx1", symbols: [ { literal: "next" } ] },
+                    { name: "Exp_L0.SUBx1", symbols: [ { literal: "every" } ] }
+                ],
+                "Exp_L0.SUBx2": [
+                    { name: "Exp_L0.SUBx2", symbols: [ { literal: "next" } ] },
+                    { name: "Exp_L0.SUBx2", symbols: [ { literal: "every" } ] }
                 ],
                 Exp_L1: [
                     { name: "Exp_L1", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Exp_L2" ] },
@@ -327,16 +335,16 @@ class grammar {
                     { name: "ExpsCommaSeparated", postprocess: ({data}) => { return [...data[0], data[4]]; }, symbols: [ "ExpsCommaSeparated", "_", { literal: "," }, "_", "Expression" ] }
                 ],
                 FlowControl: [
-                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "suite" } ] },
-                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "app" } ] },
-                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "event" } ] },
-                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { target: data[2]?.value }}; }, symbols: [ { literal: "stop" } ] },
-                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { target: data[2]?.value }}; }, symbols: [ { literal: "skip" } ] }
+                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { inputs: [], target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "suite" } ] },
+                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { inputs: [], target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "app" } ] },
+                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { inputs: [], target: data[2]?.value }}; }, symbols: [ { literal: "stop" }, "__", { literal: "event" } ] },
+                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { inputs: [], target: data[2]?.value }}; }, symbols: [ { literal: "stop" } ] },
+                    { name: "FlowControl", postprocess: ({data}) => { return {type: "statement", kind: data[0].value, data: { inputs: [], target: data[2]?.value }}; }, symbols: [ { literal: "skip" } ] }
                 ],
                 Function: [
-                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { name: data[2], args: data[3], statements: data[5] }}; }, symbols: [ { literal: "function" }, "__", "FunctionName", "FunctionArgs", "_", "Block" ] },
-                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { name: data[2], args: data[3], source: data[5] }}; }, symbols: [ { literal: "js" }, "__", "FunctionName", "FunctionArgs", "_", "JsBlock" ] },
-                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { name: data[2], args: data[3], source: data[5] }}; }, symbols: [ { literal: "javascript" }, "__", "FunctionName", "FunctionArgs", "_", "JsBlock" ] }
+                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { inputs: [], name: data[2], args: data[3], statements: data[5] }}; }, symbols: [ { literal: "function" }, "__", "FunctionName", "FunctionArgs", "_", "Block" ] },
+                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { inputs: [], name: data[2], args: data[3], source: data[5] }}; }, symbols: [ { literal: "js" }, "__", "FunctionName", "FunctionArgs", "_", "JsBlock" ] },
+                    { name: "Function", postprocess: ({data}) => { return {type: "define", kind: "function", hoisted: true, data: { inputs: [], name: data[2], args: data[3], source: data[5] }}; }, symbols: [ { literal: "javascript" }, "__", "FunctionName", "FunctionArgs", "_", "JsBlock" ] }
                 ],
                 FunctionArgs: [
                     { name: "FunctionArgs", postprocess: ({data}) => { return (data[2]); }, symbols: [ { literal: "(" }, "_", "WordList", "_", { literal: ")" } ] },
@@ -358,8 +366,8 @@ class grammar {
                     { name: "Group", postprocess: ({data}) => { return {type: "expression", kind: "group", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "(" }, "_", "Expression", "_", { literal: ")" } ] }
                 ],
                 If: [
-                    { name: "If", postprocess: ({data}) => { return {type: "block", kind: "if", data: { condition: data[2], statements: data[3] }}; }, symbols: [ { literal: "if" }, "__", "Condition", "RunBlock" ] },
-                    { name: "If", postprocess: ({data}) => { return {type: "block", kind: "if", data: { condition: data[2], statements: data[3], else: data[6] }}; }, symbols: [ { literal: "if" }, "__", "Condition", "RunBlock", "_", { literal: "else" }, "RunBlock" ] }
+                    { name: "If", postprocess: ({data}) => { return {type: "block", kind: "if", data: { inputs: [data[2]], statements: data[3] }}; }, symbols: [ { literal: "if" }, "__", "Condition", "RunBlock" ] },
+                    { name: "If", postprocess: ({data}) => { return {type: "block", kind: "if", data: { inputs: [data[2]], statements: data[3], else: data[6] }}; }, symbols: [ { literal: "if" }, "__", "Condition", "RunBlock", "_", { literal: "else" }, "RunBlock" ] }
                 ],
                 Import: [
                     { name: "Import", postprocess: ({data}) => { return {type: "import", value: data[2]}; }, symbols: [ { literal: "import" }, "__", "String" ] }
@@ -387,11 +395,11 @@ class grammar {
                     { name: "LogicalConnector.SUBx1", symbols: [ { literal: "all" } ] }
                 ],
                 Loop: [
-                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "while", data: { condition: data[2], statements: data[3] }}; }, symbols: [ { literal: "while" }, "__", "Expression", "RunBlock" ] },
-                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "until", data: { condition: data[2], statements: data[3] }}; }, symbols: [ { literal: "until" }, "__", "Expression", "RunBlock" ] },
-                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { key: null, value: data[2], iterable: data[6], statements: data[7] }}; }, symbols: [ { literal: "for" }, "__", "Word", "__", { literal: "in" }, "__", "Expression", "RunBlock" ] },
-                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { key: data[2], value: data[5], iterable: data[9], statements: data[10] }}; }, symbols: [ { literal: "for" }, "__", "Word", { literal: "," }, "_", "Word", "__", { literal: "in" }, "__", "Expression", "RunBlock" ] },
-                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { key: null, value: data[2], iterable: data[6], statements: data[7] }}; }, symbols: [ { literal: "for" }, "__", "Word", "__", { literal: "in" }, "__", "Range", "RunBlock" ] }
+                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "while", data: { inputs: [], condition: data[2], statements: data[3] }}; }, symbols: [ { literal: "while" }, "__", "Expression", "RunBlock" ] },
+                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "until", data: { inputs: [], condition: data[2], statements: data[3] }}; }, symbols: [ { literal: "until" }, "__", "Expression", "RunBlock" ] },
+                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { inputs: [data[6]], key: null, value: data[2], statements: data[7] }}; }, symbols: [ { literal: "for" }, "__", "Word", "__", { literal: "in" }, "__", "Expression", "RunBlock" ] },
+                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { inputs: [data[9]], key: data[2], value: data[5], statements: data[10] }}; }, symbols: [ { literal: "for" }, "__", "Word", { literal: "," }, "_", "Word", "__", { literal: "in" }, "__", "Expression", "RunBlock" ] },
+                    { name: "Loop", postprocess: ({data}) => { return {type: "block", kind: "for", data: { inputs: [data[6]], key: null, value: data[2], statements: data[7] }}; }, symbols: [ { literal: "for" }, "__", "Word", "__", { literal: "in" }, "__", "Range", "RunBlock" ] }
                 ],
                 Must: [
                     { name: "Must", postprocess: ({data}) => { return ("must"); }, symbols: [ { literal: "must" } ] },
@@ -456,14 +464,14 @@ class grammar {
                 ],
                 ScrollTarget: [
                     { name: "ScrollTarget", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Expression" ] },
-                    { name: "ScrollTarget", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "top" } ] },
-                    { name: "ScrollTarget", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "bottom" } ] },
-                    { name: "ScrollTarget", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "left" } ] },
-                    { name: "ScrollTarget", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "right" } ] }
+                    { name: "ScrollTarget", postprocess: ({data}) => { return {type: "expression", kind: "edge", data: { inputs: [], edge: data[0].value }}; }, symbols: [ { literal: "top" } ] },
+                    { name: "ScrollTarget", postprocess: ({data}) => { return {type: "expression", kind: "edge", data: { inputs: [], edge: data[0].value }}; }, symbols: [ { literal: "bottom" } ] },
+                    { name: "ScrollTarget", postprocess: ({data}) => { return {type: "expression", kind: "edge", data: { inputs: [], edge: data[0].value }}; }, symbols: [ { literal: "left" } ] },
+                    { name: "ScrollTarget", postprocess: ({data}) => { return {type: "expression", kind: "edge", data: { inputs: [], edge: data[0].value }}; }, symbols: [ { literal: "right" } ] }
                 ],
                 Start: [
-                    { name: "Start", postprocess: ({data}) => { return {type: "block", kind: "script", data: { imports: data[1], statements: [...data[3].hoisted, ...data[3].statements] }}; }, symbols: [ "_", "Imports", "__", "Statements", "_" ] },
-                    { name: "Start", postprocess: ({data}) => { return {type: "block", kind: "script", data: { statements: [...data[1].hoisted, ...data[1].statements] }}; }, symbols: [ "_", "Statements", "_" ] }
+                    { name: "Start", postprocess: ({data}) => { return {type: "block", kind: "script", data: { inputs: [], imports: data[1], statements: [...data[3].hoisted, ...data[3].statements] }}; }, symbols: [ "_", "Imports", "__", "Statements", "_" ] },
+                    { name: "Start", postprocess: ({data}) => { return {type: "block", kind: "script", data: { inputs: [], statements: [...data[1].hoisted, ...data[1].statements] }}; }, symbols: [ "_", "Statements", "_" ] }
                 ],
                 Statement: [
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "TestSuite" ] },
@@ -476,26 +484,26 @@ class grammar {
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "EventListener" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "UnhoistedEventListener" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Comment" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "try", data: { statements: data[2] }}; }, symbols: [ { literal: "try" }, "_", "Block" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "try", data: { inputs: [], statements: data[2] }}; }, symbols: [ { literal: "try" }, "_", "Block" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "StatementRun" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Verify" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { statement: data[2] }}; }, symbols: [ "Must", "__", "Verify" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { statement: data[2] }}; }, symbols: [ "Must", "__", "StatementRun" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { statement: data[2] }}; }, symbols: [ "Must", "__", "Action" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait", data: { duration: data[2] }}; }, symbols: [ { literal: "wait" }, "__", "DurationList" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait-until", data: { condition: data[4] }}; }, symbols: [ { literal: "wait" }, "__", { literal: "until" }, "__", "Expression" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "within", data: { context: data[2], statements: data[3] }}; }, symbols: [ { literal: "within" }, "__", "Exp_L1", "RunBlock" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "within-every", data: { context: data[4], statements: data[5] }}; }, symbols: [ { literal: "within" }, "__", { literal: "every" }, "__", "Exp_L1", "RunBlock" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "log", data: { expression: data[2] }}; }, symbols: [ { literal: "log" }, "__", "Expression" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "delete", data: { expression: data[2] }}; }, symbols: [ { literal: "delete" }, "__", "Expression" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "dev", data: { call: data[2] }}; }, symbols: [ { literal: "dev" }, "__", "FunctionCall" ] }
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "Verify" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "StatementRun" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "Action" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "wait" }, "__", "DurationList" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait-until", data: { inputs: [], condition: data[4] }}; }, symbols: [ { literal: "wait" }, "__", { literal: "until" }, "__", "Expression" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "within", data: { inputs: [data[2]], statements: data[3] }}; }, symbols: [ { literal: "within" }, "__", "Exp_L1", "RunBlock" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "within-every", data: { inputs: [data[4]], statements: data[5] }}; }, symbols: [ { literal: "within" }, "__", { literal: "every" }, "__", "Exp_L1", "RunBlock" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "log", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "log" }, "__", "Expression" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "delete", data: { inputs: [], target: data[2] }}; }, symbols: [ { literal: "delete" }, "__", "Expression" ] },
+                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "dev", data: { inputs: [], call: data[2] }}; }, symbols: [ { literal: "dev" }, "__", "FunctionCall" ] }
                 ],
                 StatementLoad: [
-                    { name: "StatementLoad", postprocess: ({data}) => { return {type: "statement", kind: "load", data: { runnable: data[2] }}; }, symbols: [ { literal: "load" }, "_", "Runnable" ] },
-                    { name: "StatementLoad", postprocess: ({data}) => { return {type: "statement", kind: "load", data: { runnable: data[4], global: true }}; }, symbols: [ { literal: "load" }, "__", { literal: "globally" }, "_", "Runnable" ] }
+                    { name: "StatementLoad", postprocess: ({data}) => { return {type: "statement", kind: "load", data: { inputs: [], runnable: data[2] }}; }, symbols: [ { literal: "load" }, "_", "Runnable" ] },
+                    { name: "StatementLoad", postprocess: ({data}) => { return {type: "statement", kind: "load", data: { inputs: [], runnable: data[4], global: true }}; }, symbols: [ { literal: "load" }, "__", { literal: "globally" }, "_", "Runnable" ] }
                 ],
                 StatementRun: [
-                    { name: "StatementRun", postprocess: ({data}) => { return {type: "statement", kind: "run", data: { runnable: data[2] }}; }, symbols: [ { literal: "run" }, "_", "Runnable" ] }
+                    { name: "StatementRun", postprocess: ({data}) => { return {type: "statement", kind: "run", data: { inputs: [], runnable: data[2] }}; }, symbols: [ { literal: "run" }, "_", "Runnable" ] }
                 ],
                 Statements: [
                     { name: "Statements", postprocess: ({data}) => { return (data[0].hoisted ? { statements: [], hoisted: [data[0]] } : { statements: [data[0]], hoisted: [] }); }, symbols: [ "Statement" ] },
@@ -522,7 +530,7 @@ class grammar {
                     { name: "StringInner", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { token: "string" } ] }
                 ],
                 TestSuite: [
-                    { name: "TestSuite", postprocess: ({data}) => { return {type: "block", kind: "test-suite", data: { name: data[4], statements: data[6] }}; }, symbols: [ { literal: "test" }, "__", { literal: "suite" }, "__", "String", "_", "Block" ] }
+                    { name: "TestSuite", postprocess: ({data}) => { return {type: "block", kind: "test-suite", data: { inputs: [], name: data[4], statements: data[6] }}; }, symbols: [ { literal: "test" }, "__", { literal: "suite" }, "__", "String", "_", "Block" ] }
                 ],
                 TimeUnit: [
                     { name: "TimeUnit", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { literal: "ms" } ] },

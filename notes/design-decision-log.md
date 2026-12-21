@@ -300,7 +300,7 @@ Three orthogonal axes, all combinations valid:
 
 ## Errors and Termination
 
-**Errors** are unexpected execution failures. The runtime throws them; `try { }` — same shape as `run`, as its error-swallowing counterpart — swallows them, with an optional `after error { }` handler (same hoisting rules as other listeners). Without a handler, errors are silently discarded. `must` escalates an error to suite-level failure regardless of surrounding `try`.
+**Errors** are unexpected execution failures. The runtime throws them; `try { }` — same shape as `run`, as its error-swallowing counterpart — swallows them, with an optional `after error { }` handler (same hoisting rules as other listeners). Without a handler, errors are silently discarded. `try` also swallows inabilities (see `verify` and `must`). `must` escalates inabilities, not errors, to suite-level failure regardless of surrounding `try`.
 
 ```
 try {
@@ -346,7 +346,14 @@ verify "dashboard visible"
 by $(.dashboard) is visible
 ```
 
-`verify` records the result and returns a boolean, so it works in `if`. `cant verify` negates the check result — true when the check fails — not the condition itself (inverting the condition would change what's tested). `can` is a superficial affirmative for symmetry.
+`verify` records the result and returns a boolean, so it works in `if`. `cant verify` negates the check result — true when the check fails — not the condition itself (inverting the condition would change what's tested).
+
+**Inability:** a statement the page won't allow — missing element, timeout, failed navigation — is an inability, distinct from an error (a script bug: unknown variable, type mismatch). `can` attempts a statement and turns inability into a boolean: `true` if it completed, `false` if it couldn't. `cant` negates. On `verify`, `can` adds nothing — verify already returns its own boolean.
+
+```
+if can click $(.cookie-banner .dismiss)
+    log "banner dismissed"
+```
 
 ```
 if verify "login visible" by $(.login) is visible
@@ -358,7 +365,7 @@ if cant verify "user visible" by $(.user) is visible {
 }
 ```
 
-`must` is a universal hard-requirement modifier — works on any statement, and stops the current suite on failure regardless of surrounding `try`:
+`must` is a universal hard-requirement modifier — `can` plus a consequence. It works on any statement and stops the current suite when the statement is unable or its check is false, regardless of surrounding `try`. Errors pass through `must` untouched; a script bug is not a failed requirement:
 
 ```
 must verify "submit enabled"
@@ -374,6 +381,7 @@ must run login()
 - `verify CONDITION as "label" or exit` — the label came last, so you had to read the whole line to know what was asserted.
 - Label-first with `by` — adopted for scannability.
 - `verify` split into soft `verify` and hard `must`.
+- `can` as a superficial affirmative, only valid on `verify` — given meaning once inability was separated from errors; now valid on any statement `must` accepts.
 - Rejected along the way: `check` as a soft assertion verb (unnecessary third verb), `or abort` chaining (statement joins removed), `else`/`otherwise` as a failure branch (superseded by `if cant verify`), `on fail {}` block (less natural than `if cant verify`), `result = verify ...` then `if result failed` (feels like code, obscures intent).
 
 ---

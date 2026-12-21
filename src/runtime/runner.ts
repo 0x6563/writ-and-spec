@@ -1,83 +1,69 @@
-import type { AST } from "../types/ast.js";
-import type { Runtime } from "../types/runtime.js";
+import type { AST } from "../types/ast.ts";
+import type { Runtime } from "../types/runtime.ts";
+import { Expressions } from "./handlers/expressions/index.ts";
+import { Statements } from "./handlers/statements/index.ts";
+import { FrameStack, type FrameHandler, type StackFrameNode, type StackFrameSignal, type StackFrameValue } from "./util/framestack.ts";
 
 
-export class FrameStack {
-    private stack: StackFrameBlock[] = [];
-
-    get top() {
-        return this.stack[this.stack.length - 1];
-    }
-    get length() {
-        return this.stack[this.stack.length - 1];
-    }
-
-    push(...items: StackFrameBlock[]) {
-        this.stack.push(...items);
-    }
-
-    replace(...items: StackFrameBlock[]) {
-        this.stack.pop();
-        this.stack.push(...items);
-    }
-
-    pop() {
-        return this.stack.pop();
-    }
-    static CreateFrame(context: Runtime.Context, node: StackFrameBlock['node']) {
-        return { context, node, state: { inputs: [], progress: 0, custom: {} } }
-    }
-
-}
-
-interface StackFrameBlock {
-    context: Runtime.Context;
-    node: AST.Block.Node | AST.Action.Node | AST.Statement.Node | AST.Expression.Node;
-    state: {
-        inputs: any[];
-        progress: number;
-        custom: any;
-    };
-}
-
+export const Handlers: { [key: string]: FrameHandler } = {
+    ...Expressions,
+    ...Statements
+};
 
 export async function RunScript(context: Runtime.Context, node: AST.Block.Script, variables?: Record<string, Runtime.Value>) {
     const stack = new FrameStack();
 
-    stack.push(FrameStack.CreateFrame(context, node));
+    stack.push(FrameStack.Create.FrameBlock(context, node.data.statements));
 
     if (variables)
         for (const name in variables)
             context.variables.define(name, variables[name]);
 
     stackloop: while (stack.length) {
-        const { context, state, node } = stack.top;
 
-        if (node.data.inputs?.length) {
-            if (state.inputs.length < node.data.inputs.length) {
-                stack.push(FrameStack.CreateFrame(context, node.data.inputs[state.inputs.length]));
-                continue stackloop;
-            } 
+        const current = stack.top!;
+        if ('statements' in current) {
+            const { context, state, statements } = current;
+
+            if (state.progress < statements.length) {
+                stack.push(FrameStack.Create.FrameNode(context, statements[state.progress++], undefined));
+                continue;
+            } else {
+                stack.pop();
+                continue;
+            }
+        } else if ('node' in current) {
+            const { context, state, node, output } = current;
+
+            // TODO Optimize Literals
+            if (node.type != 'literal') {
+                // Resolve PreReq
+                if (state.input.length < node.data.inputs.length) {
+                    stack.push(FrameStack.Create.FrameNode(context, node.data.inputs[state.input.length], state.input));
+                    continue stackloop;
+                }
+            }
+
+            // TODO: Node Handlers
+            const command = await Handlers[''](context, node, state.input, state.custom, undefined, output);
+            stack.command(command, output);
+
+        } else if ('signal' in current) {
+            const signal = current as StackFrameSignal;
+            stack.unwind(current.signal);
+            const top = stack.top! as StackFrameNode;
+            const command = await Handlers[''](top.context, top.node, top.state.input, top.state.custom, signal, top.output);
+            stack.command(command, top.output);
+
         }
 
+        let top = stack.top;
 
-
-        if (node.type == 'block') {
-
-            const statements = node.data.statements;
-
-            while (state.progress < statements.length) {
-
-                const statement = statements[state.progress];
-
-                if (statement.type == 'block') {
-                    throw new Error('TODO: Implement Block Setup');
-                    continue stackloop;
-                } else {
-                    await ExecuteStatement(context, statement);
-                }
-                state.progress++;
-            }
+        while (top && 'value' in top!) {
+            const item = stack.pop() as StackFrameValue;
+            if (item.output)
+                item.output.push(item.value);
+            top = stack.top;
         }
     }
 }

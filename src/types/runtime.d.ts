@@ -1,10 +1,10 @@
 import { Page, Locator, Response } from "playwright";
 import type { AST } from "./ast.ts";
 import type { Context as ContextClass } from '../runtime/context.ts';
-import { RUNTIME_ACCESSOR } from '../runtime/const.ts';
+import { RUNTIME_ACCESSOR } from '../runtime/util/const.ts';
 export namespace Runtime {
     namespace Expression {
-        type Node = AST.Expression.Node | AST.Expression.Range | AST.Expression.Fragment.Step;
+        type Node = AST.Expression.Node | AST.Expression.Range | AST.Expression.Duration | AST.Expression.Fragment.Step | AST.Expression.Fragment.Edge;
     }
 
     type Value = { type: 'value'; value: Runtime.NativeValue };
@@ -13,7 +13,18 @@ export namespace Runtime {
         | string | number | boolean | null
         | Runtime.NativeValue[]
         | { [key: string]: Runtime.NativeValue }
-        | ((...args: Runtime.NativeValue[]) => Runtime.NativeValue | Promise<Runtime.NativeValue>);
+        | Runtime.FunctionInterface
+        | Runtime.BrowserInterface;
+
+    interface FunctionInterface {
+        [RUNTIME_ACCESSOR]: Runtime.FunctionAccessor;
+    }
+
+    interface FunctionAccessor {
+        type: 'function';
+        node: AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction;
+        context: Runtime.Context;
+    }
 
 
     type Context = ContextClass;
@@ -28,6 +39,7 @@ export namespace Runtime {
     }
 
     interface BrowserAccessor {
+        type: 'browser';
         tab: () => Promise<Runtime.BrowserInterface>;
         session: () => Promise<Runtime.BrowserInterface>;
         locator: (selector: string) => Runtime.BrowserInterface;

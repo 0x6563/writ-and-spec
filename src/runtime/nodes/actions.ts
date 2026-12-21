@@ -1,7 +1,7 @@
 import type { AST } from '../../types/ast.d.ts';
 import type { Runtime } from '../../types/runtime.ts';
 import { ResolveExpression } from './expressions.ts';
-import { RUNTIME_ACCESSOR } from '../const.ts';
+import { RUNTIME_ACCESSOR } from '../util/const.ts';
 
 function GetBrowserInterface(context: Runtime.Context): Runtime.BrowserAccessor {
     return (context.variables.get('this')!.value as unknown as Runtime.BrowserInterface)[RUNTIME_ACCESSOR];

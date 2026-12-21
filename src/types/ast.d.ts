@@ -237,7 +237,11 @@ export namespace AST {
         interface Range {
             type: "expression";
             kind: "range";
-            data: { inputs: [from: AST.Expression.Node, to: AST.Expression.Node, incrementer?: AST.Expression.Fragment.Step] };
+            data: {
+                inputs:
+                    | [from: AST.Expression.Node, to: AST.Expression.Node]
+                    | [from: AST.Expression.Node, to: AST.Expression.Node, incrementer: AST.Expression.Fragment.Step];
+            };
         }
 
         namespace Fragment {

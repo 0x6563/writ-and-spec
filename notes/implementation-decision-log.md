@@ -65,3 +65,15 @@ The browser interface stored in `'this'` exposes its methods only under the `RUN
 ## Runnable JS Blocks
 
 `run in browser js { }` and `run in FRAME js { }` reuse the same `JsBlock` node as `define … js`; the target is an optional `data.frame`, absent meaning the browser.
+
+## Trampoline Frame Retention
+
+A frame stays on the stack only if it has work after its body: loops (re-run), `try` (catch), calls. `if`/`within` replace themselves with their body. A frame that replaces another and produces a result delivers it where the original would have; a result with nowhere to go is discarded.
+
+## Bespoke Handlers Over Lowering
+
+Constructs get their own handlers rather than desugaring to primitives, keeping trees and frame counts small. Lowering is only allowed when side effects are identical: same inputs evaluated, same count, same order. Runtime optimizations like collapsing `find X in A in B` into one query must match the stepwise behavior.
+
+## Source References (Planned)
+
+Nodes carry a `source` range; generated nodes carry none, and traces report the nearest frame that has one. A parse test checks every node is marked, and a test helper strips `source` from fixtures.

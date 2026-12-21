@@ -741,31 +741,32 @@ by all {
 
 The two-line form — label on one line, `by` on the next — is the recommended style. It reads like structured documentation and makes complex conditions easy to scan.
 
-`verify` can only appear as a standalone statement, wrapped by `must`/`mustn't`, or as an `if` condition — not as a general sub-expression (inside an assignment, an array, arithmetic, and so on).
-
-Because `verify` returns a boolean, it can be used directly in `if` for branching on the result. `can` is a superficial affirmative — identical to a bare `verify`, provided only for symmetry with `cant`/`can't`. `cant` and `can't` are aliases that negate the result — true when the check fails. This negates the check result, not the condition itself.
+`verify` can only appear as a standalone statement, as an `if` condition, or wrapped by `can` or `must` — not as a general sub-expression (inside an assignment, an array, arithmetic, and so on).
 
 ```
 if verify "login visible" by $(.login) is visible
     run loginFlow()
+```
 
-if can verify "login visible" by $(.login) is visible
-    run loginFlow()
+## `can`
+
+Tries a statement and tells you whether it worked. If the page won't let it happen — the element is missing, a click times out, navigation fails — you get `false` instead of a failure. On `verify`, you get the check result. `cant` and `can't` flip it.
+
+```
+if can click $(.cookie-banner .dismiss)
+    log "banner dismissed"
 
 if cant verify "user visible" by $(.user) is visible {
     log $(.profile).html
     dev exit(2)
 }
-
-if can't verify "user visible" by $(.user) is visible {
-    log $(.profile).html
-    dev exit(2)
-}
 ```
+
+Mistakes in the script itself — an unknown variable, adding a number to a string — aren't something `can` hides. Those still fail.
 
 ## `must`
 
-Requires a statement to succeed. If it fails, the current suite stops immediately. Works with any statement — `verify`, `click`, `run`, `navigate`, `find`, and others. Use `must verify` when no custom failure path is needed. Use `if cant verify` when you need to control what happens on failure.
+Like `can`, but there's no `false` — if the statement doesn't work, the current suite stops immediately, even inside a `try`. Works with any statement: `verify`, `click`, `run`, `navigate`, `find`, and others. Use `must` when there's nothing to do on failure but stop; use `if cant` when there is.
 
 ```
 must verify "submit enabled"
@@ -791,9 +792,7 @@ by $(.error-banner) is visible
 mustn't find $(.modal)
 ```
 
-That's legal for any statement `must` accepts, but only reliably meaningful for `verify`, where "succeeded" is an unambiguous boolean. For an action or `run`, "succeeded" just means "didn't throw" — `mustn't find $(.modal)` parses and stops the suite if the element is found, but `mustn't click $(.btn)` doesn't express anything most scripts would actually want.
-
-Without `must`, errors are catchable by `try`. With `must`, failure stops the current suite regardless of surrounding `try` blocks.
+That's legal for any statement `must` accepts, but it reads best on `verify` and `find`. `mustn't find $(.modal)` stops the suite if the modal shows up; `mustn't click $(.btn)` doesn't say much most scripts would want.
 
 ---
 

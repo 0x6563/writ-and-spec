@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import type { Browser as BrowserKind, Locator, Page } from 'playwright';
 import type { Runtime } from '../types/runtime.d.ts';
-import { RUNTIME_ACCESSOR } from './const.ts';
+import { RUNTIME_ACCESSOR } from './util/const.ts';
 
 
 
@@ -25,6 +25,7 @@ export function BrowserInterface(locator: Locator): Runtime.BrowserInterface {
 
     return Object.create({
         [RUNTIME_ACCESSOR]: {
+            type: 'browser',
             async tab() {
                 return BrowserInterface((await locator.page().context().newPage()).locator(':root'));
             },

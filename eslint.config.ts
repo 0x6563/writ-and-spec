@@ -16,7 +16,9 @@ export default [
     },
     rules: {
       "nonblock-statement-body-position": ["error", "below"],
-      "semi": ["error", "always"]
+      "semi": ["error", "always"],
+      "one-var": ["error", "never"],
+      "func-style": ["error", "declaration"]
     }
   }
 ];

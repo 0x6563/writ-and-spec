@@ -1,7 +1,7 @@
 import type { AST } from "../../types/ast.d.ts";
 import type { Runtime } from "../../types/runtime.ts";
 import { Value } from "../shared.ts";
-import { RUNTIME_ACCESSOR } from "../const.ts";
+import { RUNTIME_ACCESSOR } from "../util/const.ts";
 
 enum Type {
     Boolean = 0b1,

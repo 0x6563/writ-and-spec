@@ -12,14 +12,15 @@ TimeToMs.m = TimeToMs.min = TimeToMs.minute = TimeToMs.minutes = TimeToMs.s * 60
 TimeToMs.h = TimeToMs.hr = TimeToMs.hour = TimeToMs.hours = TimeToMs.m * 60;
 
 
-export const enum Types {
-    None = 0,
-    Null = 1 << 0,
-    Boolean = 1 << 1,
-    Number = 1 << 2,
-    String = 1 << 3,
-    Array = 1 << 4,
-    Object = 1 << 5,
-    Function = 1 << 6,
-    Browser = 1 << 7,
-}
+export const Types = {
+    None: 0,
+    Null: 1 << 0,
+    Boolean: 1 << 1,
+    Number: 1 << 2,
+    String: 1 << 3,
+    Array: 1 << 4,
+    Object: 1 << 5,
+    Function: 1 << 6,
+    Browser: 1 << 7,
+} as const;
+export type Types = number;

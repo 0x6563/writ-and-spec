@@ -25,7 +25,7 @@
     "test": "npm run test:lint && npm run test:types && npm run test:suite",
     "test:lint:fix": "eslint --flag unstable_native_nodejs_ts_config . --fix",
     "test:lint": "eslint --flag unstable_native_nodejs_ts_config .",
-    "test:suite": "node --test \"src/tests/parsing/*.spec.ts\"",
+    "test:suite": "node --test src/tests/util/environment.spec.ts \"src/tests/parsing/*.spec.ts\"",
     "test:types": "tsc -p tsconfig.json"
   },
   "dependencies": {

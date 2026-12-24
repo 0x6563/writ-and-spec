@@ -44,7 +44,7 @@ export function accessor(
   return {
     type: "expression",
     kind: "accessor",
-    data: { inputs: [], root: literal(root), path: path.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]] },
+    data: { inputs: [literal(root)], path: path.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]] },
   };
 }
 
@@ -160,12 +160,11 @@ export function selector(value: string): AST.Literal.CssSelector {
 
 export function verify(
   expression: AST.Expression.Node | Literal,
-  kind: "can" | "cant" = "can",
   alias?: string
 ): AST.Statement.Verify {
   return alias === undefined
-    ? { type: "verify", kind, data: { inputs: [literal(expression)] } }
-    : { type: "verify", kind, data: { inputs: [literal(expression)], alias } };
+    ? { type: "verify", kind: "verify", data: { inputs: [literal(expression)] } }
+    : { type: "verify", kind: "verify", data: { inputs: [literal(expression)], alias } };
 }
 
 export function event(channel: AST.Tokens.Channel, eventName: string): AST.Statement.EventListener.Fragment.Event {
@@ -183,32 +182,32 @@ export function domSubject(
   return {
     type: "statement-expression",
     kind: "dom-subject",
-    data: { subjects: subjects.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]], statements: statementList(body) },
+    data: { inputs: subjects.map(literal) as [AST.Expression.Node, ...AST.Expression.Node[]], statements: statementList(body) },
   };
 }
 
 export function browserEventCapture(kind: "tab" | "popup" | "download", body: AST.Statement.Node[]): AST.StatementExpression.BrowserEventCapture {
-  return { type: "statement-expression", kind: "browser-event-capture", data: { type: kind, statements: statementList(body) } };
+  return { type: "statement-expression", kind: "browser-event-capture", data: { inputs: [], type: kind, statements: statementList(body) } };
 }
 
 export function simpleAction(kind: "clear" | "press" | "focus" | "blur" | "unfocus" | "restart", target: AST.Expression.Node | Literal): AST.Action.Simple {
-  return { type: "action", kind, data: { target: literal(target) } };
+  return { type: "action", kind, data: { inputs: [literal(target)] } };
 }
 
 export function navigateTo(destination: AST.Expression.Node | Literal): AST.Action.NavigateTo {
-  return { type: "action", kind: "navigate", data: { destination: literal(destination) } };
+  return { type: "action", kind: "navigate", data: { inputs: [literal(destination)] } };
 }
 
 export function navigateDirection(direction: AST.Tokens.Navigation): AST.Action.NavigateDirection {
-  return { type: "action", kind: "navigate", data: { direction } };
+  return { type: "action", kind: "navigate", data: { inputs: [], direction } };
 }
 
 export function click(
-  button: AST.Tokens.Click | "right",
+  button: AST.Tokens.Click,
   behavior: string | undefined,
   target: AST.Expression.Node | Literal
 ): AST.Action.Click {
-  return { type: "action", kind: "click", data: { button, behavior, target: literal(target) } };
+  return { type: "action", kind: "click", data: { inputs: [literal(target)], button, behavior } };
 }
 
 export function typeAction(
@@ -216,11 +215,11 @@ export function typeAction(
   target: AST.Expression.Node | Literal,
   content: AST.Expression.Node | Literal
 ): AST.Action.Type {
-  return { type: "action", kind: "type", data: { behavior, target: literal(target), content: literal(content) } };
+  return { type: "action", kind: "type", data: { inputs: [literal(content), literal(target)], behavior } };
 }
 
 export function hoverAction(behavior: string | undefined, target: AST.Expression.Node | Literal): AST.Action.Hover {
-  return { type: "action", kind: "hover", data: { behavior, target: literal(target) } };
+  return { type: "action", kind: "hover", data: { inputs: [literal(target)], behavior } };
 }
 
 export function dragAction(
@@ -228,32 +227,43 @@ export function dragAction(
   source: AST.Expression.Node | Literal,
   destination: AST.Expression.Node | Literal
 ): AST.Action.Drag {
-  return { type: "action", kind: "drag", data: { behavior, source: literal(source), destination: literal(destination) } };
+  return { type: "action", kind: "drag", data: { inputs: [literal(source), literal(destination)], behavior } };
+}
+
+export function edge(value: AST.Tokens.Edge): AST.Expression.Fragment.Edge {
+  return { type: "expression", kind: "edge", data: { inputs: [], edge: value } };
 }
 
 export function scrollAction(behavior: string | undefined, target: AST.Expression.Node | AST.Tokens.Edge): AST.Action.Scroll {
-  return { type: "action", kind: "scroll", data: { behavior, target } };
+  return { type: "action", kind: "scroll", data: { inputs: [typeof target === "string" ? edge(target) : target], behavior } };
 }
 
 export function closeAction(target: "tab" | "popup"): AST.Action.Close {
-  return { type: "action", kind: "close", data: { target } };
+  return { type: "action", kind: "close", data: { inputs: [], target } };
 }
 
 export function resizeAction(width: AST.Expression.Node | Literal, height: AST.Expression.Node | Literal): AST.Action.Resize {
-  return { type: "action", kind: "resize", data: { width: literal(width), height: literal(height) } };
+  return { type: "action", kind: "resize", data: { inputs: [literal(width), literal(height)] } };
 }
 
 export function uploadAction(file: AST.Expression.Node | Literal, target: AST.Expression.Node | Literal): AST.Action.Upload {
-  return { type: "action", kind: "upload", data: { file: literal(file), target: literal(target) } };
+  return { type: "action", kind: "upload", data: { inputs: [literal(file), literal(target)] } };
 }
 
 export function find(every: boolean, target: AST.Expression.Node | Literal): AST.Action.Find {
-  return { type: "action", kind: "find", data: { every, target: literal(target) } };
+  return { type: "action", kind: "find", data: { inputs: [literal(target)], every } };
 }
 
 // ---------------------------------------------------------------------------
 // Event listeners
 // ---------------------------------------------------------------------------
+
+function eventSource(
+  target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal
+): { inputs: []; event: AST.Statement.EventListener.Fragment.Event } | { inputs: [source: AST.Expression.Node] } {
+  const value = literal(target);
+  return value.type === "event" ? { inputs: [], event: value } : { inputs: [value] };
+}
 
 export function eventListener(
   kind: "before" | "after",
@@ -261,15 +271,15 @@ export function eventListener(
   body: AST.Statement.Node[],
   unhoisted?: true
 ): AST.Statement.EventListener.Node {
-  return { type: "event-listener", kind, hoisted: !unhoisted, data: { event: literal(target), statements: statementList(body) } } as AST.Statement.EventListener.Node;
+  return { type: "event-listener", kind, hoisted: !unhoisted, data: { ...eventSource(target), statements: statementList(body) } };
 }
 
 export function nextEvent(target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal): AST.Expression.NextEvent {
-  return { type: "expression", kind: "next", data: { inputs: [], event: literal(target) } };
+  return { type: "expression", kind: "next", data: eventSource(target) };
 }
 
 export function everyEvent(target: AST.Statement.EventListener.Fragment.Event | AST.Expression.Node | Literal): AST.Expression.EveryEvent {
-  return { type: "expression", kind: "every", data: { inputs: [], event: literal(target) } };
+  return { type: "expression", kind: "every", data: eventSource(target) };
 }
 
 // ---------------------------------------------------------------------------
@@ -277,13 +287,13 @@ export function everyEvent(target: AST.Statement.EventListener.Fragment.Event | 
 // ---------------------------------------------------------------------------
 
 export function runStatement(runnable: AST.Statement.Fragment.Runnable): AST.Statement.Run {
-  return { type: "statement", kind: "run", data: { runnable } };
+  return { type: "statement", kind: "run", data: { inputs: [], runnable } };
 }
 
 export function loadStatement(runnable: AST.Statement.Fragment.Runnable, global?: true): AST.Statement.Load {
   return global
-    ? { type: "statement", kind: "load", data: { runnable, global: true } }
-    : { type: "statement", kind: "load", data: { runnable } };
+    ? { type: "statement", kind: "load", data: { inputs: [], runnable, global: true } }
+    : { type: "statement", kind: "load", data: { inputs: [], runnable } };
 }
 
 export function blockRunnable(statements: AST.Statement.Node[]): AST.Statement.Fragment.Runnable {
@@ -291,15 +301,15 @@ export function blockRunnable(statements: AST.Statement.Node[]): AST.Statement.F
 }
 
 export function tryStatement(body: AST.Statement.Node[]): AST.Block.Try {
-  return { type: "block", kind: "try", data: { statements: statementList(body) } };
+  return { type: "block", kind: "try", data: { inputs: [], statements: statementList(body) } };
 }
 
 export function devStatement(devCall: AST.Expression.Call): AST.Statement.Dev {
-  return { type: "statement", kind: "dev", data: { call: devCall } };
+  return { type: "statement", kind: "dev", data: { inputs: [], call: devCall } };
 }
 
-export function deleteStatement(expression: AST.Expression.Node | Literal): AST.Statement.Delete {
-  return { type: "statement", kind: "delete", data: { expression: literal(expression) } };
+export function deleteStatement(target: AST.Expression.Node | Literal): AST.Statement.Delete {
+  return { type: "statement", kind: "delete", data: { inputs: [], target: literal(target) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -310,39 +320,52 @@ export function assignment(target: string | AST.Expression.Reference | AST.Expre
   return {
     type: "statement",
     kind: "assignment",
-    data: { target: typeof target === "string" ? reference(target) : target, value: literal(value) },
+    data: { inputs: [], target: typeof target === "string" ? reference(target) : target, value: literal(value) },
   };
 }
 
 export function flowControl(kind: "stop" | "skip", target?: "suite" | "app" | "event"): AST.Statement.FlowControl {
-  return { type: "statement", kind, data: { target } };
+  return { type: "statement", kind, data: { inputs: [], target } };
 }
 
-export function logStatement(expression: AST.Expression.Node | Literal): AST.Statement.Log {
-  return { type: "statement", kind: "log", data: { expression: literal(expression) } };
+export function logStatement(value: AST.Expression.Node | Literal): AST.Statement.Log {
+  return { type: "statement", kind: "log", data: { inputs: [literal(value)] } };
 }
 
-export function must(
-  kind: "must" | "mustnt",
-  statement: AST.Statement.Verify | AST.Statement.Run | AST.Action.Node | AST.StatementExpression.DOMSubject
-): AST.Statement.Must {
-  return { type: "statement", kind, data: { statement } };
+function assertion(kind: AST.Statement.Assertion["kind"], statement: AST.Statement.Assertion["data"]["inputs"][0]): AST.Statement.Assertion {
+  return { type: "statement", kind, data: { inputs: [statement] } };
+}
+
+export function can(statement: AST.Statement.Assertion["data"]["inputs"][0]): AST.Statement.Assertion {
+  return assertion("can", statement);
+}
+
+export function cant(statement: AST.Statement.Assertion["data"]["inputs"][0]): AST.Statement.Assertion {
+  return assertion("cant", statement);
+}
+
+export function must(statement: AST.Statement.Assertion["data"]["inputs"][0]): AST.Statement.Assertion {
+  return assertion("must", statement);
+}
+
+export function mustnt(statement: AST.Statement.Assertion["data"]["inputs"][0]): AST.Statement.Assertion {
+  return assertion("mustnt", statement);
 }
 
 export function waitStatement(duration: AST.Expression.DurationList): AST.Statement.Wait {
-  return { type: "statement", kind: "wait", data: { duration } };
+  return { type: "statement", kind: "wait", data: { inputs: [duration] } };
 }
 
 export function waitUntilStatement(condition: AST.Expression.Node | Literal): AST.Statement.WaitUntil {
-  return { type: "statement", kind: "wait-until", data: { condition: literal(condition) } };
+  return { type: "statement", kind: "wait-until", data: { inputs: [], condition: literal(condition) } };
 }
 
 export function withinStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.Within {
-  return { type: "block", kind: "within", data: { context: literal(context), statements: statementList(body) } };
+  return { type: "block", kind: "within", data: { inputs: [literal(context)], statements: statementList(body) } };
 }
 
 export function withinEveryStatement(context: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.WithinEvery {
-  return { type: "block", kind: "within-every", data: { context: literal(context), statements: statementList(body) } };
+  return { type: "block", kind: "within-every", data: { inputs: [literal(context)], statements: statementList(body) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -350,11 +373,11 @@ export function withinEveryStatement(context: AST.Expression.Node | Literal, bod
 // ---------------------------------------------------------------------------
 
 export function blockComment(comment: string): AST.Statement.Comment.Node {
-  return { type: "comment", kind: "block", data: { comment } };
+  return { type: "comment", kind: "block", data: { inputs: [], comment } };
 }
 
 export function inlineComment(comment: string): AST.Statement.Comment.Node {
-  return { type: "comment", kind: "inline", data: { comment } };
+  return { type: "comment", kind: "inline", data: { inputs: [], comment } };
 }
 
 // ---------------------------------------------------------------------------
@@ -362,21 +385,21 @@ export function inlineComment(comment: string): AST.Statement.Comment.Node {
 // ---------------------------------------------------------------------------
 
 export function ifFlow(
-  condition: AST.Expression.Node | AST.Statement.Verify | Literal,
+  condition: AST.Expression.Node | AST.Statement.Verify | AST.Statement.Assertion | Literal,
   body: AST.Statement.Node[],
   elseBody?: AST.Statement.Node[]
 ): AST.Block.If {
   return elseBody === undefined
-    ? { type: "block", kind: "if", data: { condition: literal(condition), statements: statementList(body) } }
-    : { type: "block", kind: "if", data: { condition: literal(condition), statements: statementList(body), else: statementList(elseBody) } };
+    ? { type: "block", kind: "if", data: { inputs: [literal(condition)], statements: statementList(body) } }
+    : { type: "block", kind: "if", data: { inputs: [literal(condition)], statements: statementList(body), else: statementList(elseBody) } };
 }
 
 export function whileFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.While {
-  return { type: "block", kind: "while", data: { condition: literal(condition), statements: statementList(body) } };
+  return { type: "block", kind: "while", data: { inputs: [], condition: literal(condition), statements: statementList(body) } };
 }
 
 export function untilFlow(condition: AST.Expression.Node | Literal, body: AST.Statement.Node[]): AST.Block.Until {
-  return { type: "block", kind: "until", data: { condition: literal(condition), statements: statementList(body) } };
+  return { type: "block", kind: "until", data: { inputs: [], condition: literal(condition), statements: statementList(body) } };
 }
 
 export function forFlow(
@@ -385,7 +408,7 @@ export function forFlow(
   iterable: AST.Expression.Node | AST.Expression.Range | Literal,
   body: AST.Statement.Node[]
 ): AST.Block.For {
-  return { type: "block", kind: "for", data: { key, value, iterable: literal(iterable), statements: statementList(body) } };
+  return { type: "block", kind: "for", data: { inputs: [literal(iterable)], key, value, statements: statementList(body) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +416,7 @@ export function forFlow(
 // ---------------------------------------------------------------------------
 
 export function testSuite(name: string, body: AST.Statement.Node[]): AST.Block.TestSuite {
-  return { type: 'block', kind: "test-suite", data: { name, statements: statementList(body) } };
+  return { type: 'block', kind: "test-suite", data: { inputs: [], name, statements: statementList(body) } };
 }
 
 export function defineFunction(
@@ -404,13 +427,13 @@ export function defineFunction(
   behavior: boolean
 ): AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction {
   if ("statements" in body) {
-    return { type: "define", kind: "function", hoisted: true, data: { name, args, statements: statementList(body.statements), browser, behavior } };
+    return { type: "define", kind: "function", hoisted: true, data: { inputs: [], name, args, statements: statementList(body.statements), browser, behavior } };
   }
-  return { type: "define", kind: "function", hoisted: true, data: { name, args, source: body.source, browser, behavior } };
+  return { type: "define", kind: "function", hoisted: true, data: { inputs: [], name, args, source: body.source, browser, behavior } };
 }
 
 export function defineBehavior(name: string, value: AST.Expression.Object): AST.Statement.Define.Behavior {
-  return { type: "define", kind: "behavior", hoisted: true, data: { name, value } };
+  return { type: "define", kind: "behavior", hoisted: true, data: { inputs: [value], name } };
 }
 
 // ---------------------------------------------------------------------------
@@ -427,6 +450,6 @@ export function importNode(value: string): AST.Statement.Import {
 
 export function script(statements: AST.Statement.Node[], imports?: AST.Statement.Import[]): AST.Block.Script {
   return imports === undefined
-    ? { type: "block", kind: "script", data: { statements: statementList(statements) } }
-    : { type: "block", kind: "script", data: { imports, statements: statementList(statements) } };
+    ? { type: "block", kind: "script", data: { inputs: [], statements: statementList(statements) } }
+    : { type: "block", kind: "script", data: { inputs: [], imports, statements: statementList(statements) } };
 }

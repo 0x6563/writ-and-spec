@@ -2,12 +2,11 @@ import type { AST } from "../../../types/ast.d.ts";
 import type { Runtime } from "../../../types/runtime.ts";
 import { Value } from "../../shared.ts";
 import { Types } from "../../util/const.ts";
-import { FrameStack, Signal } from "../../util/framestack.ts";
+import { FrameStack, Signal, type FrameHandler } from "../../util/framestack.ts";
 import { IsType } from "../../util/typechecks.ts";
-import type { HandlerMap } from "../types.ts";
 import { Defines } from "./defines.ts";
 
-export const Statements: HandlerMap = {
+export const Statements: Record<string, FrameHandler<any>> = {
     ...Defines,
     'block': async () => FrameStack.Command.Void(),
     'inline': async () => FrameStack.Command.Void(),
@@ -45,8 +44,11 @@ export const Statements: HandlerMap = {
     },
     'run': async (context, node: AST.Statement.Run, input, state, signal, output) => {
         const { runnable } = node.data;
-        if (Array.isArray(runnable))
+        if (Array.isArray(runnable)) {
+            if (output)
+                throw new Error('TODO: run block with output');
             return FrameStack.Command.TailRun(context.fork(), runnable);
+        }
 
         if (runnable.type == 'expression') {
             const results: Runtime.Value[] = state.results ??= [];
@@ -56,6 +58,9 @@ export const Statements: HandlerMap = {
         }
 
         throw new Error('TODO: run js');
+    },
+    'load': async () => {
+        throw new Error('TODO: load');
     },
     'wait': async (context, node, [duration], state, signal, output) => {
         await new Promise(resolve => setTimeout(resolve, duration.value as number));
@@ -93,11 +98,14 @@ export const Statements: HandlerMap = {
     'mustnt': async () => {
         throw new Error('TODO: mustnt');
     },
+    'verify': async () => {
+        throw new Error('TODO: verify');
+    },
     'can': async () => {
-        throw new Error('TODO: verify can');
+        throw new Error('TODO: can');
     },
     'cant': async () => {
-        throw new Error('TODO: verify cant');
+        throw new Error('TODO: cant');
     },
     'before': async () => {
         throw new Error('TODO: event-listener before');

@@ -112,6 +112,15 @@ class grammar {
                     { name: "Array", postprocess: ({data}) => { return {type: "expression", kind: "array", data: { inputs: [] }}; }, symbols: [ { literal: "[" }, "_", { literal: "]" } ] },
                     { name: "Array", postprocess: ({data}) => { return {type: "expression", kind: "array", data: { inputs: data[2] }}; }, symbols: [ { literal: "[" }, "_", "ExpList", "_", { literal: "]" } ] }
                 ],
+                Assert: [
+                    { name: "Assert", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Can" ] },
+                    { name: "Assert", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Must" ] }
+                ],
+                Assertion: [
+                    { name: "Assertion", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Assert", "__", "Verify" ] },
+                    { name: "Assertion", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Assert", "__", "StatementRun" ] },
+                    { name: "Assertion", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Assert", "__", "Action" ] }
+                ],
                 Assignable: [
                     { name: "Assignable", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Expression" ] },
                     { name: "Assignable", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Capture" ] },
@@ -190,7 +199,7 @@ class grammar {
                 Condition: [
                     { name: "Condition", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Expression" ] },
                     { name: "Condition", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Verify" ] },
-                    { name: "Condition", postprocess: ({data}) => { return ({ ...data[2], kind: data[0] }); }, symbols: [ "Can", "__", "Verify" ] }
+                    { name: "Condition", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Assertion" ] }
                 ],
                 Constant: [
                     { name: "Constant", postprocess: ({data}) => { return (null); }, symbols: [ { literal: "null" } ] },
@@ -487,9 +496,7 @@ class grammar {
                     { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "try", data: { inputs: [], statements: data[2] }}; }, symbols: [ { literal: "try" }, "_", "Block" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "StatementRun" ] },
                     { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Verify" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "Verify" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "StatementRun" ] },
-                    { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: data[0], data: { inputs: [data[2]] }}; }, symbols: [ "Must", "__", "Action" ] },
+                    { name: "Statement", postprocess: ({data}) => { return (data[0]); }, symbols: [ "Assertion" ] },
                     { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "wait" }, "__", "DurationList" ] },
                     { name: "Statement", postprocess: ({data}) => { return {type: "statement", kind: "wait-until", data: { inputs: [], condition: data[4] }}; }, symbols: [ { literal: "wait" }, "__", { literal: "until" }, "__", "Expression" ] },
                     { name: "Statement", postprocess: ({data}) => { return {type: "block", kind: "within", data: { inputs: [data[2]], statements: data[3] }}; }, symbols: [ { literal: "within" }, "__", "Exp_L1", "RunBlock" ] },
@@ -552,8 +559,8 @@ class grammar {
                     { name: "UnhoistedEventListener", postprocess: ({data}) => { return {...data[2], hoisted: false}; }, symbols: [ { literal: "now" }, "__", "EventListener" ] }
                 ],
                 Verify: [
-                    { name: "Verify", postprocess: ({data}) => { return {type: "verify", kind: "can", data: { inputs: [data[6]], alias: data[2] }}; }, symbols: [ { literal: "verify" }, "__", "String", "_", { literal: "by" }, "__", "Expression" ] },
-                    { name: "Verify", postprocess: ({data}) => { return {type: "verify", kind: "can", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "verify" }, "__", "Expression" ] }
+                    { name: "Verify", postprocess: ({data}) => { return {type: "verify", kind: "verify", data: { inputs: [data[6]], alias: data[2] }}; }, symbols: [ { literal: "verify" }, "__", "String", "_", { literal: "by" }, "__", "Expression" ] },
+                    { name: "Verify", postprocess: ({data}) => { return {type: "verify", kind: "verify", data: { inputs: [data[2]] }}; }, symbols: [ { literal: "verify" }, "__", "Expression" ] }
                 ],
                 Word: [
                     { name: "Word", postprocess: ({data}) => { return (data[0].value); }, symbols: [ { token: "word" } ] }
@@ -596,9 +603,9 @@ class grammar {
                     ]
                 },
                 "comment_inline.span": {
-                    regex: /(?:(?:([^\n]+)))/ym,
+                    regex: /(?:(?:([^\r\n]+)))/ym,
                     rules: [
-                        { highlight: "comment", pop: 1, tag: ["comment"], when: /[^\n]+/ }
+                        { highlight: "comment", pop: 1, tag: ["comment"], when: /[^\r\n]+/ }
                     ]
                 },
                 "comment_inline.start": {
@@ -614,11 +621,11 @@ class grammar {
                     ]
                 },
                 "comment_multline.span": {
-                    regex: /(?:(?:(.+(?=---)))|(?:((?!---).+))|(?:(\n+))|(?:(---)))/ym,
+                    regex: /(?:(?:(.+(?=---)))|(?:((?!---).+))|(?:([\r\n]+))|(?:(---)))/ym,
                     rules: [
                         { highlight: "comment", tag: ["comment"], when: /.+(?=---)/ },
                         { highlight: "comment", tag: ["comment"], when: /(?!---).+/ },
-                        { highlight: "comment", tag: ["comment"], when: /\n+/ },
+                        { highlight: "comment", tag: ["comment"], when: /[\r\n]+/ },
                         { highlight: "comment", pop: 1, tag: ["comment_close"], when: /---/ }
                     ]
                 },
@@ -658,13 +665,13 @@ class grammar {
                     ]
                 },
                 js_body: {
-                    regex: /(?:(?:("(?:\\.|[^"\\\r\n])*"))|(?:('(?:\\.|[^'\\\r\n])*'))|(?:(`(?:\\.|[^`\\])*`))|(?:(\/(?:\\.|[^/\\\r\n])+\/[gmiyu]*))|(?:(\/\/[^\n]*))|(?:(\/\*[\s\S]*?\*\/))|(?:((?:\{)))|(?:((?:\})))|(?:((?:\()))|(?:((?:\))))|(?:((?:\[)))|(?:((?:\]))))/gm,
+                    regex: /(?:(?:("(?:\\.|[^"\\\r\n])*"))|(?:('(?:\\.|[^'\\\r\n])*'))|(?:(`(?:\\.|[^`\\])*`))|(?:(\/(?:\\.|[^/\\\r\n])+\/[gmiyu]*))|(?:(\/\/[^\r\n]*))|(?:(\/\*[\s\S]*?\*\/))|(?:((?:\{)))|(?:((?:\})))|(?:((?:\()))|(?:((?:\))))|(?:((?:\[)))|(?:((?:\]))))/gm,
                     rules: [
                         { tag: ["T_JSBODY"], when: /"(?:\\.|[^"\\\r\n])*"/ },
                         { tag: ["T_JSBODY"], when: /'(?:\\.|[^'\\\r\n])*'/ },
                         { tag: ["T_JSBODY"], when: /`(?:\\.|[^`\\])*`/ },
                         { tag: ["T_JSBODY"], when: /\/(?:\\.|[^/\\\r\n])+\/[gmiyu]*/ },
-                        { tag: ["T_JSBODY"], when: /\/\/[^\n]*/ },
+                        { tag: ["T_JSBODY"], when: /\/\/[^\r\n]*/ },
                         { tag: ["T_JSBODY"], when: /\/\*[\s\S]*?\*\// },
                         { goto: "js_body", highlight: "annotation", tag: ["T_JSBODY"], when: "{" },
                         { highlight: "annotation", pop: 1, tag: ["T_JSBODY"], when: "}" },

@@ -1,13 +1,18 @@
 import type { AST } from "../types/ast.ts";
 import type { Runtime } from "../types/runtime.ts";
+import { Actions } from "./handlers/actions.ts";
+import { Blocks } from "./handlers/blocks.ts";
 import { Expressions } from "./handlers/expressions/index.ts";
 import { Statements } from "./handlers/statements/index.ts";
 import { FrameStack, type FrameHandler, type StackFrameNode, type StackFrameSignal, type StackFrameValue } from "./util/framestack.ts";
 
 
 export const Handlers: { [key: string]: FrameHandler } = {
+    todo: () => { throw new Error('TODO: node handler'); },
     ...Expressions,
-    ...Statements
+    ...Statements,
+    ...Blocks,
+    ...Actions
 };
 
 export async function RunScript(context: Runtime.Context, node: AST.Block.Script, variables?: Record<string, Runtime.Value>) {
@@ -45,7 +50,7 @@ export async function RunScript(context: Runtime.Context, node: AST.Block.Script
             }
 
             // TODO: Node Handlers
-            const command = await Handlers[''](context, node, state.input, state.custom, undefined, output);
+            const command = await Handlers['todo'](context, node, state.input, state.custom, undefined, output);
             stack.command(command, output);
 
         } else if ('signal' in current) {

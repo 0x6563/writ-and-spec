@@ -1,11 +1,11 @@
 import type { AST } from "../../../types/ast.d.ts";
 import type { Runtime } from "../../../types/runtime.ts";
 import { Value } from "../../shared.ts";
-import { RUNTIME_ACCESSOR, Types } from "../../util/const.ts";
+import { Types } from "../../util/const.ts";
 import { FormatBinaryExpressionError, FormatTernaryExpressionError } from "../../util/format.ts";
 import { CastAs, IsType } from "../../util/typechecks.ts";
-import { FrameStack, Signal } from "../../util/framestack.ts";
-import type { HandlerMap } from "../types.ts";
+import { FrameStack, Signal, type FrameHandler } from "../../util/framestack.ts";
+import { GetBrowserInterface } from "../actions.ts";
 import { Call } from "./call.ts";
 import { Connectors } from "./connectors.ts";
 import { Events } from "./events.ts";
@@ -14,7 +14,7 @@ import { MathOperators } from "./math.ts";
 import { Units } from "./units.ts";
 import { UserDefined } from "./user-defined.ts";
 
-export const Expressions: HandlerMap = {
+export const Expressions: Record<string, FrameHandler<any>> = {
     ...Literals,
     ...MathOperators,
     ...Connectors,
@@ -64,11 +64,11 @@ export const Expressions: HandlerMap = {
         return FrameStack.Command.Yield(context, Value(!value.value), output);
     },
     'new': async (context, node: AST.Expression.New, input, state, signal, output) => {
-        const browser = context.variables.get('this')!.value as unknown as Runtime.BrowserInterface;
+        const browser = GetBrowserInterface(context);
         if (node.data.construct == 'tab')
-            return FrameStack.Command.Yield(context, Value(await browser[RUNTIME_ACCESSOR].tab() as any), output);
+            return FrameStack.Command.Yield(context, Value(await browser.tab()), output);
         if (node.data.construct == 'incognito' || node.data.construct == 'session')
-            return FrameStack.Command.Yield(context, Value(await browser[RUNTIME_ACCESSOR].session() as any), output);
+            return FrameStack.Command.Yield(context, Value(await browser.session()), output);
         throw new Error(`TODO: new ${node.data.construct}`);
     },
     'range': async (context, node, [from, to, step], state, signal, output) => {

@@ -794,6 +794,8 @@ mustn't find $(.modal)
 
 That's legal for any statement `must` accepts, but it reads best on `verify` and `find`. `mustn't find $(.modal)` stops the suite if the modal shows up; `mustn't click $(.btn)` doesn't say much most scripts would want.
 
+`can` and `must` are both assertions, and either one can go wherever the other can, including an `if` condition. A `must` there is always true, though: if it fails, the suite stops before the `if` ever sees the result.
+
 ---
 
 ## State Conditions

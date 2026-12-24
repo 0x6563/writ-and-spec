@@ -2,10 +2,9 @@ import type { AST } from "../../../types/ast.d.ts";
 import type { Runtime } from "../../../types/runtime.ts";
 import { Value } from "../../shared.ts";
 import { RUNTIME_ACCESSOR } from "../../util/const.ts";
-import { FrameStack } from "../../util/framestack.ts";
-import type { HandlerMap } from "../types.ts";
+import { FrameStack, type FrameHandler } from "../../util/framestack.ts";
 
-export const Defines: HandlerMap = {
+export const Defines: Record<string, FrameHandler<any>> = {
     'function': async (context, node: AST.Statement.Define.NativeFunction | AST.Statement.Define.JavaScriptFunction, input, state, signal, output) => {
         if (node.data.behavior)
             throw new Error('TODO: define behavior function');

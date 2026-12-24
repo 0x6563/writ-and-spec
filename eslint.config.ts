@@ -18,7 +18,8 @@ export default [
       "nonblock-statement-body-position": ["error", "below"],
       "semi": ["error", "always"],
       "one-var": ["error", "never"],
-      "func-style": ["error", "declaration"]
+      "func-style": ["error", "declaration"],
+      "@stylistic/linebreak-style": ["error", "unix"]
     }
   }
 ];

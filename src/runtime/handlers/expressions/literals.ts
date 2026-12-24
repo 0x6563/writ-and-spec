@@ -1,17 +1,15 @@
 import type { AST } from "../../../types/ast.d.ts";
 import type { Runtime } from "../../../types/runtime.ts";
-import type { StackFrameSignal } from "../../util/framestack.ts";
 import { Value } from "../../shared.ts";
 import { Types } from "../../util/const.ts";
 import { IsType } from "../../util/typechecks.ts";
-import { FrameStack, Signal } from "../../util/framestack.ts";
-import type { HandlerMap } from "../types.ts";
+import { FrameStack, Signal, type FrameHandler, type StackFrameSignal } from "../../util/framestack.ts";
 
 async function Literal(context: Runtime.Context, node: AST.Literal.Node, input: Runtime.Value[], state: any, signal: StackFrameSignal | undefined, output: Runtime.Value[] | undefined) {
     return FrameStack.Command.Yield(context, Value(node.data.value), output);
 }
 
-export const Literals: HandlerMap = {
+export const Literals: Record<string, FrameHandler<any>> = {
     'string': Literal,
     'number': Literal,
     'boolean': Literal,

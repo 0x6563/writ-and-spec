@@ -39,15 +39,7 @@ grammar {
 
     | StatementRun
     | Verify
-
-    | Must __ Verify
-    => { type: "statement", kind: $0, data: { inputs: [$2] } }
-
-	| Must __ StatementRun
-    => { type: "statement", kind: $0, data: { inputs: [$2] } }
-
-	| Must __ Action
-    => { type: "statement", kind: $0, data: { inputs: [$2] } }
+    | Assertion
 
     | "wait" __ DurationList
     => { type: "statement", kind: "wait", data: { inputs: [$2] } }
@@ -245,10 +237,10 @@ grammar {
 
     [Verify]
     | "verify" __ String _ "by" __ Expression
-    => { type: "verify", kind: "can", data: { inputs: [$6], alias: $2 }}
+    => { type: "verify", kind: "verify", data: { inputs: [$6], alias: $2 }}
 
     | "verify" __ Expression
-    => { type: "verify", kind: "can", data: { inputs: [$2] }}
+    => { type: "verify", kind: "verify", data: { inputs: [$2] }}
 
     [Action]
     => ($0)
@@ -359,9 +351,7 @@ grammar {
     => ($0)
     | Expression
     | Verify 
-    
-    | Can __ Verify
-    => ({ ...$2, kind: $0 })
+    | Assertion
 
     [FunctionName]
     | Word
@@ -662,6 +652,21 @@ grammar {
 		
 		| ExpsCommaSeparated _ "," _ Expression  
 		=> [...$0, $4]
+
+
+    [Assertion]
+        | Assert __ Verify
+        => { type: "statement", kind: $0, data: { inputs: [$2] } }
+
+        | Assert __ StatementRun
+        => { type: "statement", kind: $0, data: { inputs: [$2] } }
+
+        | Assert __ Action
+        => { type: "statement", kind: $0, data: { inputs: [$2] } }
+
+    [Assert] => ($0)
+        | Can
+        | Must
 
     [Can]
         | "can" => ("can")

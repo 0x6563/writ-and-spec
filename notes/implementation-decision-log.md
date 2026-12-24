@@ -40,7 +40,9 @@ Every arithmetic operator throws on a non-numeric operand rather than coercing �
 
 ## Stack-Safe Resolution
 
-Expression resolution and object-literal resolution both avoid growing the native call stack per nesting level, so arbitrarily deep expressions or object literals can't overflow it. Not fully closed yet — arrays containing nested objects still resolve recursively, so that path remains exposed. Worth revisiting alongside array support generally.
+The whole runtime runs on an explicit frame stack rather than the native call stack, so no amount of nesting — expressions, literals, blocks or calls — can overflow it.
+
+Earlier: only expression and object-literal resolution avoided recursion, and arrays containing objects still recursed.
 
 ## Property Access / Spread — Objects Only
 

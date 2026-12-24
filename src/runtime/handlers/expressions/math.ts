@@ -4,10 +4,9 @@ import { Value } from "../../shared.ts";
 import { Types } from "../../util/const.ts";
 import { FormatBinaryExpressionError } from "../../util/format.ts";
 import { IsType } from "../../util/typechecks.ts";
-import { FrameStack, Signal } from "../../util/framestack.ts";
-import type { Handler, HandlerMap } from "../types.ts";
+import { FrameStack, Signal, type FrameHandler } from "../../util/framestack.ts";
 
-function Numeric(operator: string, compute: (a: number, b: number) => Runtime.NativeValue): Handler<AST.Expression.Binary> {
+function Numeric(operator: string, compute: (a: number, b: number) => Runtime.NativeValue): FrameHandler<AST.Expression.Binary> {
     return async (context, node, [a, b], state, signal, output) => {
         if (!IsType(a, Types.Number) || !IsType(b, Types.Number))
             return FrameStack.Command.Signal(context, Signal.Error,FormatBinaryExpressionError(operator, a, b));
@@ -15,7 +14,7 @@ function Numeric(operator: string, compute: (a: number, b: number) => Runtime.Na
     };
 }
 
-export const MathOperators: HandlerMap = {
+export const MathOperators: Record<string, FrameHandler<any>> = {
     '<': Numeric('<', (a, b) => a < b),
     '>': Numeric('>', (a, b) => a > b),
     '<=': Numeric('<=', (a, b) => a <= b),

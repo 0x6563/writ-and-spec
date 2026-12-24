@@ -32,7 +32,7 @@ lexer {
 		[span]
 			- when r:{.+(?=---)} tag "comment" highlight "comment"
 			- when r:{(?!---).+} tag "comment" highlight "comment"
-			- when r:{\n+} tag "comment" highlight "comment"
+			- when r:{[\r\n]+} tag "comment" highlight "comment"
 
 
 		[stop]
@@ -45,7 +45,7 @@ lexer {
 			- when r:{- +note: +} tag "comment_marker" highlight "comment"
 
 		[span]
-			- when r:{[^\n]+} tag "comment" highlight "comment" pop
+			- when r:{[^\r\n]+} tag "comment" highlight "comment" pop
 	}
 
 	[selector] span {
@@ -286,7 +286,7 @@ lexer {
 		- when r:{'(?:\\.|[^'\\\r\n])*'}
 		- when r:{`(?:\\.|[^`\\])*`}
 		- when r:{/(?:\\.|[^/\\\r\n])+/[gmiyu]*}
-		- when r:{//[^\n]*}
+		- when r:{//[^\r\n]*}
 		- when r:{/\*[\s\S]*?\*/}
 		- when "{" highlight "annotation" goto js_body
 		- when "}" highlight "annotation" pop

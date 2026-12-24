@@ -8,7 +8,7 @@ const result = rawResult as AST.Block.Script[];
 // #endregion
 
 // #region ast-builder (inlined for Grammar-Well Studio)
-import { selector, is, verify, logStatement, ifFlow } from '../util/ast-builder.ts';
+import { selector, is, verify, can, cant, logStatement, ifFlow } from '../util/ast-builder.ts';
 // #endregion
 
 const dashboardVisible = is('is', selector('.dashboard'), 'visible');
@@ -31,19 +31,19 @@ describe('Verify Can Cant', function () {
 
 	it('should parse an if can verify condition', function () {
 		expect(result[0].data.statements[1]).to.deep.equal(
-			ifFlow(verify(dashboardVisible, 'can'), [logStatement('passed')])
+			ifFlow(can(verify(dashboardVisible)), [logStatement('passed')])
 		);
 	});
 
 	it('should parse an if cant verify condition', function () {
 		expect(result[0].data.statements[2]).to.deep.equal(
-			ifFlow(verify(dashboardVisible, 'cant'), [logStatement('failed')])
+			ifFlow(cant(verify(dashboardVisible)), [logStatement('failed')])
 		);
 	});
 
 	it("should parse an if can't verify condition", function () {
 		expect(result[0].data.statements[3]).to.deep.equal(
-			ifFlow(verify(dashboardVisible, "cant"), [logStatement('failed')])
+			ifFlow(cant(verify(dashboardVisible)), [logStatement('failed')])
 		);
 	});
 });

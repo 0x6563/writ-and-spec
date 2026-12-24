@@ -6,13 +6,11 @@ import type { AST } from "../types/ast.d.ts";
 export class Context {
     browser: Browser;
     variables: ContextVariables;
-    callstack: CallStackItem[];
     testsuite: TestSuite;
     lifecycles: ContextLifecycle = { initialize: [], destroy: [] };
 
     constructor(parent: ContextConfig | Context) {
         this.testsuite = parent.testsuite;
-        this.callstack = parent.callstack;
         this.browser = parent.browser;
         this.variables = new ContextVariables(parent.variables);
     }
@@ -28,7 +26,7 @@ export class Context {
     }
 
     static async Root(browser: Browser) {
-        const context = new Context({ testsuite: TestSuite.Root(), callstack: [], variables: ContextVariables.Root(), browser });
+        const context = new Context({ testsuite: TestSuite.Root(), variables: ContextVariables.Root(), browser });
         context.variables.define('this', { type: 'value', value: await browser.tab() as any });
         context.variables.define('is', { type: 'value', value: {} });
         context.variables.define('has', { type: 'value', value: {} });
@@ -67,23 +65,11 @@ class ContextVariables {
 }
 
 
-
-
-
 interface ContextConfig {
     browser: Browser;
     variables: { variables: { [key: string]: ScopeVariable }, get(key: string): Runtime.Value | undefined };
     testsuite: TestSuite;
-    callstack: CallStackItem[];
 }
-
-export class CallStackItem {
-    node: AST.Expression.Call;
-    constructor(call: AST.Expression.Call) {
-        this.node = call;
-    }
-}
-
 
 export interface ScopeVariable {
     value: Runtime.Value;

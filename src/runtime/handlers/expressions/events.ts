@@ -1,6 +1,6 @@
-import type { HandlerMap } from "../types.ts";
+import type { FrameHandler } from "../../util/framestack.ts";
 
-export const Events: HandlerMap = {
+export const Events: Record<string, FrameHandler<any>> = {
     'next': async () => {
         throw new Error('TODO: next');
     },

@@ -1,11 +1,10 @@
 import type { Runtime } from "../../../types/runtime.ts";
 import { RUNTIME_ACCESSOR, Types } from "../../util/const.ts";
-import { FrameStack, Signal } from "../../util/framestack.ts";
+import { FrameStack, Signal, type FrameHandler } from "../../util/framestack.ts";
 import { IsType } from "../../util/typechecks.ts";
 import { Value } from "../../shared.ts";
-import type { HandlerMap } from "../types.ts";
 
-export const Call: HandlerMap = {
+export const Call: Record<string, FrameHandler<any>> = {
     'call': async (context, node, [callee, ...args], state, signal, output) => {
         if (signal)
             return FrameStack.Command.Yield(context, signal.state.detail.value ?? Value(null), output);

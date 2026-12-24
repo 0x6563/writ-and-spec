@@ -461,7 +461,7 @@ export namespace AST {
         interface If {
             type: "block";
             kind: "if";
-            data: { inputs: [condition: AST.Expression.Node | AST.Statement.Verify]; statements: AST.Fragment.Statements; else?: AST.Fragment.Statements };
+            data: { inputs: [condition: AST.Expression.Node | AST.Statement.Verify | AST.Statement.Assertion]; statements: AST.Fragment.Statements; else?: AST.Fragment.Statements };
         }
 
         /** WHILE myCondition { myStatements } */
@@ -690,24 +690,23 @@ export namespace AST {
         /**
          * VERIFY myExpression
          * VERIFY "myAlias" BY myExpression
-         * CAN VERIFY myExpression
-         * CANT VERIFY myExpression
          */
         interface Verify {
             type: "verify";
-            kind: "can" | "cant";
+            kind: "verify";
             data: { inputs: [condition: AST.Expression.Node]; alias?: string };
         }
 
         /**
+         * CAN CLICK myTarget
+         * CANT VERIFY myExpression
          * MUST VERIFY myExpression
-         * MUST CLICK myTarget
          * MUSTNT RUN myFunc(myArg)
          */
-        interface Must {
+        interface Assertion {
             type: "statement";
-            kind: "must" | "mustnt";
-            data: { inputs: [statement: AST.Statement.Verify | AST.Statement.Run | AST.Action.Node | AST.StatementExpression.DOMSubject] };
+            kind: "can" | "cant" | "must" | "mustnt";
+            data: { inputs: [statement: AST.Statement.Verify | AST.Statement.Run | AST.Action.Node] };
         }
 
         /** WAIT 2 SECONDS */
@@ -792,7 +791,7 @@ export namespace AST {
             | AST.Statement.Comment.Node
             | AST.Statement.Run
             | AST.Statement.Verify
-            | AST.Statement.Must
+            | AST.Statement.Assertion
             | AST.Statement.Wait
             | AST.Statement.WaitUntil
             | AST.Statement.Log

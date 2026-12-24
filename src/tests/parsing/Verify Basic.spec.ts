@@ -29,7 +29,7 @@ describe('Verify Basic', function () {
 
 	it('should parse a labeled verify with by', function () {
 		expect(result[0].data.statements[1]).to.deep.equal(
-			verify(is('is', selector('.dashboard'), 'visible'), 'can', 'labeled check')
+			verify(is('is', selector('.dashboard'), 'visible'), 'labeled check')
 		);
 	});
 });
